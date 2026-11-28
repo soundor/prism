@@ -162,9 +162,6 @@ settings:
   autoInstallPeers: false
   excludeLinksFromLockfile: false
 
-patchedDependencies:
-  '@soundor/components@0.6.0': 97b2dae05392e92429ad6ca8600d054cee763ac3900650bae0c4e499da9f9087
-
 importers:
 
   .:
@@ -182,8 +179,8 @@ importers:
   apps/plugin:
     dependencies:
       '@soundor/components':
-        specifier: 0.6.0
-        version: 0.6.0(patch_hash=97b2dae05392e92429ad6ca8600d054cee763ac3900650bae0c4e499da9f9087)(@soundor/react@0.21.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.7.0
+        version: 0.7.0(@soundor/react@0.21.1(react@19.3.1))(react@19.3.1)
       '@soundor/icons':
         specifier: 0.3.0
         version: 0.3.0(@soundor/react@0.21.1(react@19.3.1))(react@19.3.1)
@@ -234,8 +231,8 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vitest-environment-soundor:
-        specifier: 0.21.0
-        version: 0.21.0(vitest@5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+        specifier: 0.21.1
+        version: 0.21.1(vitest@5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
 
   apps/website:
     dependencies:
@@ -1208,17 +1205,14 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
-  '@soundor/components@0.6.0':
-    resolution: {integrity: sha512-G/oMqJPpF5M5m830KPcfcqul9vVf2qXQPMeRr81ZMQHJc0XZsEGH0mDtKJh0EzrnOpbml5KNOUOQoad8blYtKw==}
+  '@soundor/components@0.7.0':
+    resolution: {integrity: sha512-7fbj0JCWXu7cL2DL0QxB6ydxR2Q15Uh9FuUCIQgFX3acr0KyGrGMIPv/URph4lhLJ+HdeX9bBBlshvVWw/Ahdw==}
     peerDependencies:
       '@soundor/react': ^0.21.1
       react: ^19.3.0
 
   '@soundor/config@0.21.1':
     resolution: {integrity: sha512-pwK+hstmFU8rO6GceoMzVAjFemdjWJF7PTFwK8vyWMmYDXjdFqx6yGk/RfM84EgG5+1BfWsbBKYzJkXBf8dD1Q==}
-
-  '@soundor/core@0.21.0':
-    resolution: {integrity: sha512-b4MjZ29+E9e94JOgxR50YF/ezlEdI900joe3Z+kBZsBklXgo8a/KQ6Wqg0m+kofmt9U8l7QMjyv3xpaS/XDpEg==}
 
   '@soundor/core@0.21.1':
     resolution: {integrity: sha512-vEBu69znTIZFgjCB5GodCfs2ZUeo7ooEtSKSbZ+9P4f/GYNMVf0hBg5FWTldjlxaBeRpF9GOlDGY2O8P43xK+w==}
@@ -1244,14 +1238,8 @@ packages:
   '@soundor/engine@0.12.1':
     resolution: {integrity: sha512-H9Di3W8zZHkGIcdIkuBEmeoQMMn4MDw0GnYwj7XsvL7N7GdTjaK/+6t00iww40aZ6xb3Fr0yR17aUCQb2xloFQ==}
 
-  '@soundor/environment@0.21.0':
-    resolution: {integrity: sha512-kFJLPGmuCmjJpP9K/I8HIbsIqPYeUi8FRDJSKJsLoGdQ6PMgwXYiDHO9V+IMB0dCxLTlKQKM6vxHc3MoSCzAuw==}
-
   '@soundor/environment@0.21.1':
     resolution: {integrity: sha512-wPhstSnCyfSiLZiKmYQMI8fWOm1aHxmhPpm39NbusxUs5JxOXrgyMlOtwrlcla7woWyPw4UkFujvCDTMIFcEag==}
-
-  '@soundor/expression@0.21.0':
-    resolution: {integrity: sha512-Z3XjSVzk5PyqIN1EZps4Rw09AtH/ypfXKILK5Aw/WUwO+7y7zihcyYoymGeVxvmv77zRyzfo5wuGM4cmPtmguw==}
 
   '@soundor/expression@0.21.1':
     resolution: {integrity: sha512-1UrpLJygLS1xShJfrwVOu2MMilTM+8GcrVymdFCXjXYY7RE6SJr4BVhNbUQcOT9zu0z7ivAqh1+jws4tIZaXFg==}
@@ -1272,9 +1260,6 @@ packages:
 
   '@soundor/runtime-sdk@0.21.1':
     resolution: {integrity: sha512-p5lJ0p3VSf71y7URhFkj5uvoefWwhtKKo8T+oZ8eI1RbyjF4+iq4VMo0O1sNhUWxKyJMoYzG5zO0XfLlIXBFfQ==}
-
-  '@soundor/test-runtime@0.21.0':
-    resolution: {integrity: sha512-cq4Ov3nYQyLfkumib4pPxrEuXDKyktn1uo3Jc+iPV59m47lgUDi36MGRboBFZSQQgz2yGdQNPWzmbfwC2PKfDg==}
 
   '@soundor/test-runtime@0.21.1':
     resolution: {integrity: sha512-ZOF4THyDvew+iVLmMyk3N4u4APFpJyB9PXL7hAyccl4DdcdooFW7qTEkmtqySMoAs4rE+jJ+RmUV8BsYyfqO0Q==}
@@ -3414,8 +3399,8 @@ packages:
       vite:
         optional: true
 
-  vitest-environment-soundor@0.21.0:
-    resolution: {integrity: sha512-RGcSgXd7s0LM7le+6D3I6rCwgfuxLt3C83x84vLl83/EzXV9EQuKjwsHKNI/77dBlrYvVJABXkw1zYGsXabyhQ==}
+  vitest-environment-soundor@0.21.1:
+    resolution: {integrity: sha512-LG2UjtMZ0HKLRcduYvZiRP5W1ePPgPWxKxhz1atuzdHSFDPjJvqrOzFF2eVypKNEqdBrUocbn2NSADbr74GmUA==}
     peerDependencies:
       vitest: ^5.0.3
 
@@ -4231,7 +4216,7 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@soundor/components@0.6.0(patch_hash=97b2dae05392e92429ad6ca8600d054cee763ac3900650bae0c4e499da9f9087)(@soundor/react@0.21.1(react@19.3.1))(react@19.3.1)':
+  '@soundor/components@0.7.0(@soundor/react@0.21.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@soundor/react': 0.21.1(react@19.3.1)
       react: 19.3.1
@@ -4242,10 +4227,6 @@ snapshots:
       '@soundor/expression': 0.21.1
       rolldown: 1.3.3
       zod: 4.6.7
-
-  '@soundor/core@0.21.0':
-    dependencies:
-      '@soundor/environment': 0.21.0
 
   '@soundor/core@0.21.1':
     dependencies:
@@ -4286,11 +4267,7 @@ snapshots:
 
   '@soundor/engine@0.12.1': {}
 
-  '@soundor/environment@0.21.0': {}
-
   '@soundor/environment@0.21.1': {}
-
-  '@soundor/expression@0.21.0': {}
 
   '@soundor/expression@0.21.1': {}
 
@@ -4310,11 +4287,6 @@ snapshots:
       '@soundor/config': 0.21.1
       '@soundor/core': 0.21.1
       '@soundor/expression': 0.21.1
-
-  '@soundor/test-runtime@0.21.0':
-    dependencies:
-      '@soundor/core': 0.21.0
-      '@soundor/expression': 0.21.0
 
   '@soundor/test-runtime@0.21.1':
     dependencies:
@@ -6654,9 +6626,9 @@ snapshots:
     optionalDependencies:
       vite: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
-  vitest-environment-soundor@0.21.0(vitest@5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))):
+  vitest-environment-soundor@0.21.1(vitest@5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))):
     dependencies:
-      '@soundor/test-runtime': 0.21.0
+      '@soundor/test-runtime': 0.21.1
       vitest: 5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   vitest@5.1.0(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)):
