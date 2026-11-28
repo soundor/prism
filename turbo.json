@@ -20,7 +20,7 @@
     },
     "prism-website#build": {
       "dependsOn": ["prism#build:web"],
-      "env": ["PRISM_SITE_BASE", "VITE_PRISM_SITE_ORIGIN"],
+      "env": ["PRISM_SITE_BASE", "VITE_PRISM_SITE_ORIGIN", "UMAMI_WEBSITE_ID"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
       "inputs": [
         "$TURBO_DEFAULT$",
