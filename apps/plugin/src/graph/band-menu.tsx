@@ -53,9 +53,8 @@ function BandMenuItems({ band, removeLabel, onRemove }: BandMenuProps) {
             <Menu.Item
               key={value}
               checked={value === band.type}
-              highlightChecked
-              hideCheckmark
-              renderIcon={({ color }) => <FilterIcon type={value} color={color} />}
+              checkedStyle="highlight"
+              icon={({ color }) => <FilterIcon type={value} color={color} />}
               onPress={() => setBandsField(slots, 'type', value, 'Change filter type')}
             >
               {label}
