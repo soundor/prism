@@ -27,7 +27,8 @@ jobs:
       - run: pnpm --filter prism-website exec playwright install --with-deps chromium
       - run: pnpm check
 
-  # Build and package the VST3 exactly as Release does on each platform.
+  # Build and package the VST3 exactly as Release does on each platform, and
+  # validate it with pluginval.
   vst3:
     name: VST3 (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
@@ -43,6 +44,9 @@ jobs:
       - uses: ./.github/actions/vst3
         with:
           platform: ${{ matrix.platform }}
+      - uses: ./.github/actions/pluginval
+        with:
+          plugin: apps/plugin/.soundor/dist/vst3/Soundor Prism.vst3
       # The built plugin in Soundor's headless VST3 host, and a Debug build
       # with its editor open, driven as a user would. The editor needs a
       # display: Xvfb on Linux. Neither build is uploaded.
