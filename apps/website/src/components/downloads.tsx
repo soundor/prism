@@ -41,7 +41,7 @@ export function Downloads({ centered = false }: { readonly centered?: boolean })
         ))}
       </Cards>
       <p className={`mt-4 text-sm text-fd-muted-foreground ${align}`}>
-        Check a download against{' '}
+        macOS isn’t available yet. Check a download against{' '}
         <a className="underline" href={checksums}>
           its checksum
         </a>
