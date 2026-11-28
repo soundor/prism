@@ -2,9 +2,6 @@ import 'swiper/css';
 import 'swiper/css/a11y';
 import 'swiper/css/effect-creative';
 
-import { Link } from '@tanstack/react-router';
-import { buttonVariants } from 'fumadocs-ui/components/ui/button';
-import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Swiper as SwiperClass } from 'swiper';
 import { A11y, Autoplay, EffectCreative, Keyboard } from 'swiper/modules';
@@ -45,8 +42,12 @@ const shots = (Object.values(lists)[0] ?? []).flatMap((entry) => {
   return full && detail ? [{ ...entry, full, detail }] : [];
 });
 
-/** How wide a slide shows, as its frame below sets it. */
-const SIZES = '(min-width: 640px) min(86vw, 72rem), 82vw';
+/**
+ * How wide a slide's image shows, as its frame below sets it, less the pixel
+ * of clear space each side: on a desktop, the 1150 and 2300 px images that
+ * scripts/screenshots.ts saves for it exactly.
+ */
+const SIZES = '(min-width: 640px) calc(min(86vw, 72rem) - 2px), calc(82vw - 2px)';
 
 /** It opens on the middle shot, with one either side. */
 const START = Math.floor(shots.length / 2);
@@ -92,9 +93,8 @@ const placed = (i: number): React.CSSProperties => {
 };
 
 /**
- * Screenshots of Prism in a carousel that opens the interactive example on its
- * own page, so the home page does not load the web runtime for a visitor who
- * only reads. A phone shows the part of each that matters, and swipes.
+ * Screenshots of Prism in a carousel. A phone shows the part of each that
+ * matters, and swipes.
  *
  * It moves on by itself while the page is scrolled to the top, unless the
  * visitor asked for less motion, and holds still once they scroll, to look
@@ -103,21 +103,25 @@ const placed = (i: number): React.CSSProperties => {
  */
 export function Gallery() {
   const [index, setIndex] = useState(START);
-  const [playing, setPlaying] = useState(false);
   const swiper = useRef<SwiperClass | null>(null);
-  const root = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   /** What holds the slideshow still, `view` being any scroll; it plays when nothing does. */
   const held = useRef({ view: true, hover: false, focus: false });
+  /** False for a visitor who asked for less motion: it never plays. */
+  const moves = useRef(true);
 
-  /** Pauses or resumes the slideshow, as `held` says. */
+  /**
+   * Stops or starts the slideshow, as `held` says. Stopped rather than
+   * paused, it waits the whole delay again when it plays on, not what was
+   * left of it.
+   */
   const sync = () => {
     const play = swiper.current?.autoplay;
-    if (!play?.running) return;
+    if (!play) return;
     const { view, hover, focus } = held.current;
-    const hold = view || hover || focus;
-    if (hold && !play.paused) play.pause();
-    else if (!hold && play.paused) play.resume();
+    const hold = view || hover || focus || !moves.current;
+    if (hold && play.running) play.stop();
+    else if (!hold && !play.running) play.start();
   };
   const hold = (reason: keyof typeof held.current, value: boolean) => {
     held.current[reason] = value;
@@ -142,18 +146,8 @@ export function Gallery() {
     }
   };
 
-  const progress = (className: string) =>
-    playing ? (
-      <span
-        aria-hidden
-        className={`pointer-events-none absolute inset-x-0 bottom-0 origin-left scale-x-(--progress) bg-current ${className}`}
-      />
-    ) : null;
-
   return (
     <div
-      ref={root}
-      style={{ '--progress': 0 } as React.CSSProperties}
       // Focus from the keyboard holds it; a click on a button does not.
       onFocus={(event) => hold('focus', event.target.matches(':focus-visible'))}
       onBlur={(event) => {
@@ -187,22 +181,13 @@ export function Gallery() {
             swiper.current = instance;
             reveal(START);
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-              instance.autoplay.stop();
+              moves.current = false;
               instance.params.speed = 0;
             }
-            setPlaying(instance.autoplay.running);
             sync();
           }}
-          onAutoplayStart={() => {
-            setPlaying(true);
-            sync();
-          }}
-          onAutoplayStop={() => setPlaying(false)}
           // Swiper resumes by itself once a slide comes to rest, scrolled or not.
           onAutoplayResume={sync}
-          onAutoplayTimeLeft={(_, __, left) => {
-            root.current?.style.setProperty('--progress', String(1 - left));
-          }}
           onActiveIndexChange={(instance) => {
             setIndex(instance.activeIndex);
             reveal(instance.activeIndex);
@@ -211,45 +196,28 @@ export function Gallery() {
           {shots.map((shot, i) => (
             // A pixel of clear space round each slide puts its edge inside
             // what is drawn, where tilted it is smoothed, not on the edge of
-            // the layer, where it shows steps.
-            <SwiperSlide key={shot.id} className="p-px" style={placed(i)}>
-              {/* Every slide is the same link, so nothing under a finger is
-                  replaced as a slide comes forward mid-swipe. One at the side
-                  is not tabbed to, and a click on it slides it forward. */}
-              <Link
-                to="/demo"
-                aria-label={i === index ? 'Open interactive example' : shot.title}
+            // the layer, where it shows steps. Swiper hides what overflows a
+            // slide, which would cut the frame's shadow off square under its
+            // rounded corners.
+            <SwiperSlide key={shot.id} className="overflow-visible! p-px" style={placed(i)}>
+              {/* The editor as it is, its own border its frame. One at the side
+                  is not tabbed to; a click on it slides it forward. */}
+              <picture
                 aria-hidden={i !== index}
-                tabIndex={i === index ? 0 : -1}
-                draggable={false}
-                onClick={(event) => {
-                  if (i !== index) event.preventDefault();
-                }}
-                className={`group/open relative block aspect-[4/3] overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 shadow-black/20 ring-fd-foreground/10 focus-visible:outline-none sm:aspect-video dark:shadow-black/60 ${i === index ? '' : 'cursor-pointer'}`}
+                className={`block aspect-[4/3] overflow-hidden rounded-xl shadow-2xl ring-1 shadow-black/20 ring-black/10 sm:aspect-[5/3] dark:shadow-black/60 dark:ring-white/15 ${i === index ? '' : 'cursor-pointer'}`}
               >
-                <picture>
-                  <source media="(max-width: 639px)" srcSet={shot.detail.srcSet} sizes={SIZES} />
-                  <img
-                    src={shot.full.src}
-                    srcSet={shot.full.srcSet}
-                    sizes={SIZES}
-                    alt={shot.alt}
-                    width={2560}
-                    height={1440}
-                    draggable={false}
-                    className="size-full object-cover"
-                  />
-                </picture>
-                <span
-                  className={buttonVariants({
-                    variant: 'primary',
-                    className: `absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 gap-2 whitespace-nowrap px-3 py-2 text-xs shadow-lg transition-opacity duration-300 group-hover/open:bg-fd-primary/90 group-focus-visible/open:ring-2 group-focus-visible/open:ring-fd-ring sm:px-5 sm:py-3 sm:text-base ${i === index ? 'opacity-100' : 'opacity-0'}`,
-                  })}
-                >
-                  <Play aria-hidden className="size-4" />
-                  Open interactive example
-                </span>
-              </Link>
+                <source media="(max-width: 639px)" srcSet={shot.detail.srcSet} sizes={SIZES} />
+                <img
+                  src={shot.full.src}
+                  srcSet={shot.full.srcSet}
+                  sizes={SIZES}
+                  alt={shot.alt}
+                  width={2300}
+                  height={1380}
+                  draggable={false}
+                  className="size-full object-cover"
+                />
+              </picture>
             </SwiperSlide>
           ))}
         </Swiper>
@@ -275,15 +243,13 @@ export function Gallery() {
                 sizes="(min-width: 640px) 16vw, 1px"
                 alt=""
                 loading="lazy"
-                width={2560}
-                height={1440}
-                className="aspect-video w-full object-cover opacity-70 transition-opacity group-hover/shot:opacity-100 group-aria-pressed/shot:opacity-100"
+                width={2300}
+                height={1380}
+                className="aspect-[5/3] w-full object-cover opacity-70 transition-opacity group-hover/shot:opacity-100 group-aria-pressed/shot:opacity-100"
               />
-              {i === index ? progress('h-1 text-fd-primary') : null}
             </span>
             {/* One line, whichever is active, so the row never changes height. */}
             <span className="block truncate">{item.title}</span>
-            {i === index ? progress('h-0.5 opacity-50 sm:hidden') : null}
           </button>
         ))}
       </div>

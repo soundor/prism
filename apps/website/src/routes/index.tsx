@@ -5,7 +5,7 @@ import { AudioWaveform } from 'lucide-react';
 import { Downloads } from '../components/downloads';
 import { Gallery } from '../components/gallery';
 import { HeroActions } from '../components/hero-actions';
-import { Bands, Docs, Graph, MorePlugins, Questions } from '../components/home-sections';
+import { Bands, Docs, Graph, MorePlugins, Questions, TryIt } from '../components/home-sections';
 import { SiteFooter } from '../components/site-footer';
 import { layoutOptions, soundor } from '../layout-options';
 import { released, version } from '../release';
@@ -50,6 +50,9 @@ function Home() {
           <Gallery />
         </section>
         <div className="mx-auto max-w-6xl px-6">
+          <div className="mx-auto max-w-[960px]">
+            <TryIt />
+          </div>
           <section
             id="download"
             aria-labelledby="download-heading"

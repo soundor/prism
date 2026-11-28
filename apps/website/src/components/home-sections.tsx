@@ -8,14 +8,17 @@ import {
   BookOpen,
   Code,
   ExternalLink,
+  FileAudio,
   History,
   KeyboardMusic,
   ListChecks,
+  Play,
   MousePointer2,
   MousePointerClick,
   Move,
   Radar,
   SlidersHorizontal,
+  ShieldCheck,
   SquareDashedMousePointer,
   Undo2,
   Waves,
@@ -328,6 +331,55 @@ export function MorePlugins() {
             />
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+const demoPoints = [
+  { icon: <MousePointerClick />, text: 'Add and drag bands right on the graph' },
+  { icon: <FileAudio />, text: 'Play test signals, an audio file or your microphone' },
+  { icon: <ShieldCheck />, text: 'Nothing is uploaded: your audio stays on your device' },
+];
+
+/**
+ * The way into the interactive example, which has a page of its own so the
+ * home page does not load the web runtime for a visitor who only reads.
+ */
+export function TryIt() {
+  return (
+    <section aria-labelledby="try-it" className="pb-16 sm:pb-24">
+      <div className="grid gap-8 rounded-2xl border bg-fd-card p-6 sm:p-10 md:grid-cols-2 md:items-center md:gap-12">
+        <div className="flex flex-col items-start">
+          <h2
+            id="try-it"
+            className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
+          >
+            Try it in your browser
+          </h2>
+          <p className="mt-2 text-balance text-fd-muted-foreground">
+            The same Prism as the plugin, running on this site. No download, no sign-up.
+          </p>
+          <Link
+            to="/demo"
+            className={buttonVariants({
+              variant: 'primary',
+              className: 'mt-6 gap-2 px-5 py-3 text-base',
+            })}
+          >
+            <Play aria-hidden className="size-4" /> Open the demo
+          </Link>
+        </div>
+        <ul className="flex flex-col divide-y rounded-xl border bg-fd-background text-sm">
+          {demoPoints.map(({ icon, text }) => (
+            <li key={text} className="flex items-center gap-3 px-4 py-3.5">
+              <span aria-hidden className="shrink-0 text-fd-muted-foreground [&>svg]:size-4">
+                {icon}
+              </span>
+              {text}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
