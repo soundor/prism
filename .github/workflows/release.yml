@@ -103,6 +103,9 @@ jobs:
         uses: ./.github/actions/vst3
         with:
           platform: ${{ matrix.platform }}
+      - uses: ./.github/actions/pluginval
+        with:
+          plugin: apps/plugin/.soundor/dist/vst3/Soundor Prism.vst3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vst3-${{ matrix.platform }}
