@@ -13,7 +13,7 @@ export default defineConfig({
     fumadocsMdx(),
     tailwindcss(),
     tanstackStart({
-      pages: [{ path: '/search-index.json' }],
+      pages: [{ path: '/search-index.json' }, { path: '/sitemap.xml' }],
       prerender: { enabled: true, crawlLinks: true, failOnError: true },
     }),
     react(),
