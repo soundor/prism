@@ -5,7 +5,8 @@ dist/
 target/
 *.tsbuildinfo
 .DS_Store
-apps/website/public/
+apps/website/public/*
+!apps/website/public/robots.txt
 apps/website/src/assets/gallery/
 apps/website/content/docs/changelog.mdx
 .source/

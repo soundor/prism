@@ -28,6 +28,7 @@ export const Route = createRootRoute({
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
+      { rel: 'sitemap', type: 'application/xml', href: `${base}sitemap.xml` },
       { rel: 'stylesheet', href: styles },
       { rel: 'icon', href: `${base}icon.svg`, type: 'image/svg+xml' },
       { rel: 'icon', href: `${base}favicon.ico`, sizes: '48x48' },
