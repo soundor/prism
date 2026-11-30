@@ -36,7 +36,7 @@
     "@soundor/vitest": "0.21.1",
     "@soundor/vitest-e2e": "0.21.1",
     "@soundor/vst3-host": "0.2.4",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@types/react": "19.3.0",
     "soundor": "0.21.1",
     "typescript": "7.0.2",
