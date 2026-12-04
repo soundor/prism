@@ -1,7 +1,9 @@
 import { ContextMenu, Menu } from '@soundor/components';
+import { useStateValue } from '@soundor/react';
+import { state } from 'soundor:state';
 
 import { filterTypeLabel, filterTypes, hasGain, MAX_BANDS, type Band } from '../bands/catalog';
-import { duplicateBand, setBandsField, setSolo } from '../bands/edit';
+import { duplicateBand, setBandsField, toggleSolo } from '../bands/edit';
 import { FilterIcon } from '../bands/filter-icon';
 import { bandsSource, getBands } from '../bands/use-bands';
 import { useSelector } from '../utils/store';
@@ -29,6 +31,7 @@ export function BandMenu(props: BandMenuProps) {
 
 function BandMenuItems({ band, removeLabel, onRemove }: BandMenuProps) {
   const full = useSelector(bandsSource, isFull);
+  const soloed = useStateValue(state.soloBand) === band.slot && band.enabled;
   const slots = [band.slot];
   const bypassLabel = band.enabled ? 'Bypass band' : 'Enable band';
   return (
@@ -37,8 +40,8 @@ function BandMenuItems({ band, removeLabel, onRemove }: BandMenuProps) {
       <Menu.Item onPress={() => setBandsField(slots, 'enabled', !band.enabled, bypassLabel)}>
         {bypassLabel}
       </Menu.Item>
-      <Menu.Item onPress={() => setSolo(getBands(), band.slot, !band.solo)}>
-        {band.solo ? 'Stop solo' : 'Solo band'}
+      <Menu.Item disabled={!band.enabled} onPress={() => toggleSolo(band.slot)}>
+        {soloed ? 'Stop solo' : 'Solo band'}
       </Menu.Item>
       <Menu.Item
         disabled={!hasGain(band.type) || band.gain === 0}

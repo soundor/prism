@@ -13,7 +13,7 @@ function capture(): CompareSnapshot {
   return {
     bands: bandSlots.map((slot) => {
       const { slot: _, ...settings } = readSlot(slot);
-      return settings;
+      return { ...settings, solo: false };
     }),
     inputGain: parameters.inputGain.get(),
     outputGain: parameters.outputGain.get(),
@@ -25,6 +25,7 @@ export function switchCompare(side: CompareSide) {
   history.transaction(`Switch to ${side.toUpperCase()}`, () => {
     const current = capture();
     const other = state.compareOther.get();
+    state.soloBand.set(0);
     for (const [i, slot] of bandSlots.entries()) {
       const settings = other?.bands[i] ?? defaultBand;
       for (const field of bandFields) bandParameter(slot, field).set(settings[field]);

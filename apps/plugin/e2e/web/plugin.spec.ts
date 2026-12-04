@@ -166,6 +166,13 @@ test('global bypass takes precedence over solo and leaves marker actions availab
   await expect(marker(page, 'Band 2, Bell')).toBeVisible();
   await bypass.click();
   await expect(page.getByText('SOLO · BAND 1', { exact: true })).toBeVisible();
+
+  await first.click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: 'Bypass band' }).click();
+  await expect(page.getByText('SOLO · BAND 1', { exact: true })).toBeHidden();
+  await first.click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: 'Enable band' }).click();
+  await expect(page.getByText('SOLO · BAND 1', { exact: true })).toBeVisible();
 });
 
 test('the header browses factory presets, tracks edits, and supports undo and redo', async ({

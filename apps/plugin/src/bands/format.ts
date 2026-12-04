@@ -30,14 +30,14 @@ export function formatQ(q: number): string {
  * Every setting that applies to the band's type, as assistive technology
  * reads a marker: "3.10 kHz, +2.6 dB, Q 0.900".
  */
-export function describeBand(band: BandSettings): string {
+export function describeBand(band: BandSettings, soloed = false): string {
   const parts = [formatFrequency(band.frequency)];
   if (hasGain(band.type)) parts.push(formatGain(band.gain));
   if (hasQ(band.type, band.slope)) parts.push(`Q ${formatQ(band.q)}`);
   if (hasSlope(band.type)) parts.push(slopes.find((s) => s.value === band.slope)!.label);
   if (band.channel !== 'stereo') parts.push(channels.find((c) => c.value === band.channel)!.label);
   if (!band.enabled) parts.push('bypassed');
-  if (band.solo) parts.push('solo');
+  if (soloed) parts.push('solo');
   return parts.join(', ');
 }
 

@@ -8,10 +8,10 @@ use super::smoothing::Fade;
 use crate::filter::{Design, FilterType, NEUTRAL_Q, Ramp, Shape, Slope, State};
 use crate::{BANDS, BandParameters};
 
-/// The first band in use, on and soloed. The editor lets one band solo at a
-/// time; automation could ask for more.
-pub(super) fn soloed(bands: &[BandParameters; BANDS]) -> Option<usize> {
-    bands.iter().position(|band| band.solo && band.audible())
+/// A solo is audible only while its slot exists, is in use, and is enabled.
+pub(super) fn soloed(slot: u8, bands: &[BandParameters; BANDS]) -> Option<usize> {
+    let index = usize::from(slot).checked_sub(1)?;
+    bands.get(index)?.audible().then_some(index)
 }
 
 /// The filter solo plays a band through: the part of the spectrum it shapes.
@@ -36,7 +36,7 @@ fn audition(shape: &Shape) -> Shape {
 /// Which band is heard alone, through its audition filter.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Solo {
-    /// The soloed slot the parameters ask for.
+    /// The soloed slot the editor state asks for.
     pub(super) target: Option<usize>,
     /// The slot playing, while it plays or fades.
     band: Option<usize>,
@@ -49,14 +49,10 @@ pub(super) struct Solo {
 }
 
 impl Solo {
-    /// Solo at `bands`' soloed slot, already playing if there is one.
-    pub(super) fn settled(
-        parameters: &[BandParameters; BANDS],
-        bands: &[Band; BANDS],
-        sample_rate: f64,
-    ) -> Self {
+    /// Solo already playing at the target, if there is one.
+    pub(super) fn settled(target: Option<usize>, bands: &[Band; BANDS], sample_rate: f64) -> Self {
         let mut solo = Self {
-            target: soloed(parameters),
+            target,
             fade: Fade::at(0.0, sample_rate),
             ..Self::default()
         };

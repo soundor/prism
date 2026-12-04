@@ -1,7 +1,9 @@
 import { useParameter, usePresetSelection } from '@soundor/react';
 import { useCallback } from 'react';
+import { history } from 'soundor:history';
 import { parameters } from 'soundor:parameters';
 import { presets, type Preset } from 'soundor:presets';
+import { state } from 'soundor:state';
 
 import { factoryPresets } from '../../factory-presets';
 import { bandFields, defaultBand, MAX_BANDS, type Band, type BandSettings } from '../bands/catalog';
@@ -10,7 +12,10 @@ import { allBandsSource } from '../bands/use-bands';
 import { useSelector } from '../utils/store';
 
 export function loadFactoryPreset(preset: Preset) {
-  presets.load(preset.ref, { history: true });
+  history.transaction(`Load ${preset.name}`, () => {
+    presets.load(preset.ref);
+    state.soloBand.set(0);
+  });
   clearSelection();
 }
 

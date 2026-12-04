@@ -50,10 +50,15 @@ test('shows what a type uses, and when a band is off or soloed', async () => {
   testParameters.set('band1Slope', 'db6');
   testParameters.set('band1Enabled', false);
   testParameters.set('band2Active', true);
-  testParameters.set('band2Solo', true);
+  state.soloBand.set(2);
   await waitFor(() => expect(markers()).toHaveLength(2));
   expect(markerText('Band 1, Low cut')).toBe('40.0 Hz, 6 dB/oct, bypassed');
   expect(markerText('Band 2, Bell')).toBe('1.00 kHz, 0.0 dB, Q 0.707, solo');
+
+  testParameters.set('band2Enabled', false);
+  await waitFor(() =>
+    expect(markerText('Band 2, Bell')).toBe('1.00 kHz, 0.0 dB, Q 0.707, bypassed'),
+  );
 });
 
 test('labels the analyzer axis only while an analyzer is shown', async () => {

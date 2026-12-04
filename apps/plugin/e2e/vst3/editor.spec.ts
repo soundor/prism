@@ -90,6 +90,23 @@ test('a factory preset picked in the editor reaches the processor', async () => 
   expect(Math.abs(await gainAt(plugin, 1000))).toBeLessThan(0.2);
 });
 
+test('solo reaches the processor and pauses while the soloed band is off', async () => {
+  const plugin = await open();
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await plugin.getByRole('togglebutton', { name: 'Solo band', exact: true }).click();
+  expect(await gainAt(plugin, 100)).toBeLessThan(-15);
+  const solo = plugin.getByText('SOLO · BAND 1', { exact: true });
+  await expect(solo).toBeVisible();
+
+  await plugin.parameter('Band 1 on').set({ plain: 0 });
+  expect(await gainAt(plugin, 100)).toBeCloseTo(0, 1);
+  await expect(solo).toBeHidden();
+
+  await plugin.parameter('Band 1 on').set({ plain: 1 });
+  expect(await gainAt(plugin, 100)).toBeLessThan(-15);
+  await expect(solo).toBeVisible();
+});
+
 test('undo and redo in the editor change what the processor does', async () => {
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
@@ -135,4 +152,42 @@ test('a saved session brings back the editor and the audio', async () => {
   await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
   // The view comes back too.
   await expect(plugin.getByRole('radio', { name: 'Off', exact: true })).toBeChecked();
+});
+
+test('a 0.1.0 session restores both A/B setups without restoring legacy solo', async () => {
+  const plugin = await open();
+  // The 0.1.0 VST3 component wrote a version-1 JSON document with per-band
+  // Solo parameters and the same boolean inside each saved A/B band.
+  const component = new TextEncoder().encode(
+    JSON.stringify({
+      version: 1,
+      parameters: { band1Active: true, band1Gain: -6, band1Solo: true },
+      state: {
+        compareSide: 'b',
+        compareOther: {
+          bands: [
+            {
+              active: true,
+              enabled: true,
+              type: 'bell',
+              frequency: 1000,
+              gain: 4,
+              q: 1,
+              slope: 'db12',
+              channel: 'stereo',
+              solo: true,
+            },
+          ],
+          inputGain: 0,
+          outputGain: 0,
+        },
+      },
+    }),
+  );
+  await plugin.host.setState({ component, controller: new Uint8Array() });
+
+  await expect(plugin.getByRole('radio', { name: 'B', exact: true })).toBeChecked();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(-6, 1);
+  await plugin.getByRole('radio', { name: 'A', exact: true }).click();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(4, 1);
 });

@@ -8,9 +8,10 @@ use crate::engine::{Engine, Settings};
 use crate::meter::Meter;
 use crate::parameters::{BANDS, BandParameters, band_parameters};
 
-fn settings<'a>(p: &Parameters, bands: &'a [BandParameters; BANDS]) -> Settings<'a> {
+fn settings<'a>(p: &Parameters, solo_band: u8, bands: &'a [BandParameters; BANDS]) -> Settings<'a> {
     Settings {
         bands,
+        solo_band,
         bypass: p.bypass,
         input_gain: f64::from(p.input_gain),
         output_gain: f64::from(p.output_gain),
@@ -30,7 +31,10 @@ pub struct PluginProcessor {
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
         let bands = band_parameters(ctx.params);
-        self.engine = Some(Engine::new(ctx.sample_rate, &settings(ctx.params, &bands)));
+        self.engine = Some(Engine::new(
+            ctx.sample_rate,
+            &settings(ctx.params, ctx.state.solo_band, &bands),
+        ));
         self.meter = Some(Meter::new(ctx.sample_rate));
         self.analyzer = Some(Analyzer::new(ctx.sample_rate));
     }
@@ -42,7 +46,7 @@ impl Processor for PluginProcessor {
             return;
         };
         let bands = band_parameters(ctx.params);
-        let settings = settings(ctx.params, &bands);
+        let settings = settings(ctx.params, ctx.state.solo_band, &bands);
         analyzer.configure(analyzer::Settings::decode(ctx.resources.analyzer.get()));
         // What the EQ hears: the input after its gain, or as it is when bypassed.
         let pre_gain = if settings.bypass {

@@ -101,7 +101,7 @@ export const BandMarker = memo(function BandMarker({
           selected={selected}
           movement={gain ? 'both' : 'x'}
           accessibilityLabel={`Band ${band.slot}, ${filterTypeLabel(band.type)}`}
-          describeValue={() => describeBand(band)}
+          describeValue={() => describeBand(band, soloed)}
           accessibilityHint={markerHint(gain)}
           render={(state) => (
             <MarkerFace

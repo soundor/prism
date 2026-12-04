@@ -1,9 +1,10 @@
 import { Button, SelectableList, Tooltip } from '@soundor/components';
 import { textStyle, useTheme } from '@soundor/components/theme';
 import { Headphones, Plus } from '@soundor/icons/lucide';
-import { Text, View } from '@soundor/react';
+import { Text, useStateValue, View } from '@soundor/react';
 import { Circle, Rect, Svg } from '@soundor/react/svg';
 import { memo, useMemo } from 'react';
+import { state } from 'soundor:state';
 
 import { filterTypeLabel, hasSlope, MAX_BANDS, type Band } from '../bands/catalog';
 import { addBand } from '../bands/edit';
@@ -29,11 +30,12 @@ const DOT = 10;
 export function BandStrip() {
   const theme = useTheme();
   const bands = useBandShapes();
+  const soloBand = useStateValue(state.soloBand);
   const selected = useSelector(selectionSource, selectedIds, sameItems);
   const full = bands.length >= MAX_BANDS;
   const items = useMemo(
-    () => bands.map((band) => ({ id: String(band.slot), label: chipLabel(band) })),
-    [bands],
+    () => bands.map((band) => ({ id: String(band.slot), label: chipLabel(band, soloBand) })),
+    [bands, soloBand],
   );
   const bySlot = useMemo(() => new Map(bands.map((band) => [String(band.slot), band])), [bands]);
   const styles = useMemo(
@@ -74,9 +76,17 @@ export function BandStrip() {
             selectedIds={selected}
             onSelectionChange={selectIds}
             styles={styles}
-            renderItem={(item, state) => (
-              <Chip band={bySlot.get(item.id)!} selected={state.selected} hovered={state.hovered} />
-            )}
+            renderItem={(item, state) => {
+              const band = bySlot.get(item.id)!;
+              return (
+                <Chip
+                  band={band}
+                  soloed={band.enabled && band.slot === soloBand}
+                  selected={state.selected}
+                  hovered={state.hovered}
+                />
+              );
+            }}
           />
         )}
       </View>
@@ -107,10 +117,10 @@ export function BandStrip() {
 const selectedIds = (bands: readonly Band[]) => bands.map((band) => String(band.slot));
 const selectIds = (ids: readonly string[]) => setSelection(ids.map(Number));
 
-function chipLabel(band: Band) {
+function chipLabel(band: Band, soloBand: number) {
   const parts = [`Band ${band.slot}`, filterTypeLabel(band.type)];
   if (!band.enabled) parts.push('bypassed');
-  if (band.solo) parts.push('solo');
+  if (band.enabled && band.slot === soloBand) parts.push('solo');
   return parts.join(', ');
 }
 
@@ -120,10 +130,12 @@ function chipLabel(band: Band) {
  */
 const Chip = memo(function Chip({
   band,
+  soloed,
   selected,
   hovered,
 }: {
   band: Band;
+  soloed: boolean;
   selected: boolean;
   hovered: boolean;
 }) {
@@ -167,7 +179,7 @@ const Chip = memo(function Chip({
       >
         {String(band.slot)}
       </Text>
-      {band.solo && <Headphones size={10} color={theme.color.warning} strokeWidth={2} />}
+      {soloed && <Headphones size={10} color={theme.color.warning} strokeWidth={2} />}
     </View>
   );
 });

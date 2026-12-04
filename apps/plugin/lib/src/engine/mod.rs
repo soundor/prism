@@ -36,6 +36,8 @@ const FADE_SECONDS: f64 = 0.01;
 
 /// What the engine is asked to do for a block.
 pub struct Settings<'a> {
+    /// One-based band slot to audition, or zero for none.
+    pub solo_band: u8,
     pub bands: &'a [BandParameters; BANDS],
     pub bypass: bool,
     /// dB.
@@ -83,7 +85,11 @@ impl Engine {
         for (band, target) in self.bands.iter_mut().zip(settings.bands) {
             *band = Band::settled(*target, sample_rate);
         }
-        self.solo = Solo::settled(settings.bands, &self.bands, sample_rate);
+        self.solo = Solo::settled(
+            soloed(settings.solo_band, settings.bands),
+            &self.bands,
+            sample_rate,
+        );
         self.countdown = 0;
     }
 
@@ -109,7 +115,7 @@ impl Engine {
         for (band, target) in self.bands.iter_mut().zip(settings.bands) {
             band.target = *target;
         }
-        self.solo.target = soloed(settings.bands);
+        self.solo.target = soloed(settings.solo_band, settings.bands);
         self.input_gain.set(settings.input_gain);
         self.output_gain.set(settings.output_gain);
 

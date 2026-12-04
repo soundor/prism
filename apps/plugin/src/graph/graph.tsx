@@ -96,8 +96,9 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const [curves] = useState(createCurves);
 
-  const soloed = bands.find((band) => band.solo);
-  const soloing = soloed !== undefined;
+  const soloBand = useStateValue(state.soloBand);
+  const soloed = bands.find((band) => band.slot === soloBand && band.enabled);
+  const soloSlot = soloed?.slot;
   const limit = rangeDecibels[range];
   const analyzerAxis = analyzerMode !== 'off' || spectrogram;
   const showPre = analyzerAxis && !spectrogram && (bypassed || analyzerMode !== 'post');
@@ -229,7 +230,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
                 key={band.slot}
                 source={curves.band(band.slot)}
                 color={bandColor(theme, band.slot)}
-                opacity={bandCurveOpacity(band, soloing) * fade}
+                opacity={bandCurveOpacity(band, soloSlot) * fade}
                 dashed={!band.enabled}
               />
             ))}
@@ -273,7 +274,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
           )}
           <DragLine />
           {keyboard && <SelectedNotes />}
-          <Markers limit={limit} soloing={soloing} bypassed={bypassed} markerRefs={markerRefs} />
+          <Markers limit={limit} soloSlot={soloSlot} bypassed={bypassed} markerRefs={markerRefs} />
           {bands.length === 0 && <EmptyHint />}
           {phase && <PhaseCaption />}
           <Readout phase={phase} />
@@ -362,12 +363,12 @@ const BandCurve = memo(function BandCurve({
  */
 const Markers = memo(function Markers({
   limit,
-  soloing,
+  soloSlot,
   bypassed,
   markerRefs,
 }: {
   limit: number;
-  soloing: boolean;
+  soloSlot: number | undefined;
   bypassed: boolean;
   markerRefs: (slot: number) => RefObject<UiNode | null>;
 }) {
@@ -381,8 +382,8 @@ const Markers = memo(function Markers({
       <BandMarker
         key={band.slot}
         band={band}
-        soloed={band.solo}
-        dimmed={soloing && !band.solo}
+        soloed={band.slot === soloSlot}
+        dimmed={soloSlot !== undefined && band.slot !== soloSlot}
         bypassed={bypassed}
         selected={chosen}
         groupDelete={chosen && several}
@@ -613,9 +614,9 @@ function usePlotSelection(visible: readonly number[], gainLimit: number): PlotSe
 const selectIds = (ids: readonly string[]) => setSelection(ids.map(Number));
 
 /** A band's own curve: faint beside the combined one, fainter when off or out of a solo. */
-function bandCurveOpacity(band: Band, soloing: boolean) {
+function bandCurveOpacity(band: Band, soloSlot: number | undefined) {
   if (!band.enabled) return 0.16;
-  if (soloing && !band.solo) return 0.2;
+  if (soloSlot !== undefined && band.slot !== soloSlot) return 0.2;
   return 0.5;
 }
 
