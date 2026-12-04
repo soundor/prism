@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/soundor/prism/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* Per-band Solo host parameters have been removed. Existing sessions and A/B snapshots still load, but old solo values and host control mappings do not carry over.
+
+### Bug Fixes
+
+* **deps:** upgrade Prism to Soundor 0.22 ([62a3332](https://github.com/soundor/prism/commit/62a33329d4ff911eadf96bbd5218e0865a26da70))
+* limit solo to one band ([9065c3d](https://github.com/soundor/prism/commit/9065c3d7a0aee2b235b1e8e11c9268fd986327d6))
+
 ## 0.1.0 (2026-11-28)
 
 
