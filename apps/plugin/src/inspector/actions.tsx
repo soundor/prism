@@ -1,6 +1,6 @@
 import { Button, Tooltip } from '@soundor/components';
 import { controlHeight, ring, useTheme } from '@soundor/components/theme';
-import { Pressable } from '@soundor/react';
+import { Pressable, useStateValue } from '@soundor/react';
 import {
   Headphones,
   Power,
@@ -8,30 +8,30 @@ import {
   type IconComponent,
   type StrokeIconProps,
 } from '@soundor/icons/lucide';
+import { state } from 'soundor:state';
 
 import { getSelection } from '../bands/selection';
-import { deleteBands, setBandsField, setSolo } from '../bands/edit';
-import { getBands } from '../bands/use-bands';
+import { deleteBands, setBandsField, toggleSolo } from '../bands/edit';
 
 /** The selected slots, read when a button is pressed. */
 const selectedNow = () => getSelection().map((band) => band.slot);
 
 /**
- * Band on, solo and delete, for the selected bands: `on` says whether they
- * are, `solo` whether the one band is soloed (null for several), `count`
- * how many there are.
+ * Band on, solo and delete, for the selected bands. Only a single selected
+ * band has a `slot` and can be soloed.
  */
 export function Actions({
   on,
-  solo,
+  slot,
   count,
 }: {
   on: boolean | 'mixed';
-  solo: boolean | null;
+  slot: number | null;
   count: number;
 }) {
   const theme = useTheme();
-  const single = solo !== null;
+  const soloBand = useStateValue(state.soloBand);
+  const canSolo = slot !== null && on === true;
   const several = count > 1;
   const deleteLabel = several ? `Delete ${count} bands` : 'Delete band';
 
@@ -61,13 +61,19 @@ export function Actions({
       <IconToggle
         icon={Headphones}
         label="Solo band"
-        tip={single ? 'Solo: hear this band alone' : 'Solo works on one band'}
-        checked={solo ?? false}
-        disabled={!single}
+        tip={
+          slot === null
+            ? 'Solo works on one band'
+            : canSolo
+              ? 'Solo: hear this band alone'
+              : 'Turn the band on to solo it'
+        }
+        checked={canSolo && slot === soloBand}
+        disabled={!canSolo}
         color={theme.color.displayWarning}
         onPress={() => {
-          const [slot] = selectedNow();
-          if (single && slot !== undefined) setSolo(getBands(), slot, !solo);
+          const slots = selectedNow();
+          if (slots.length === 1) toggleSolo(slots[0]!);
         }}
       />
       <Tooltip content={deleteLabel}>

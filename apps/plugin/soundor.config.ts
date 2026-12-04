@@ -131,13 +131,6 @@ function bandParameters(slot: number) {
       default: defaultBand.channel,
       group,
     },
-    [bandParameterId(slot, 'solo')]: {
-      type: 'boolean',
-      label: label('solo'),
-      default: defaultBand.solo,
-      access: 'manual',
-      group,
-    },
   } as const;
 }
 
@@ -214,7 +207,7 @@ export default defineSoundorConfig({
           q: 'float32',
           slope: 'Slope',
           channel: 'Channel',
-          solo: 'boolean',
+          solo: 'boolean', // Required by saved 0.1.0 A/B snapshots; no longer read.
         },
       },
       // Everything A/B compares: the band slots and the two gains.
@@ -236,6 +229,8 @@ export default defineSoundorConfig({
       // Loading a factory preset resets A/B. View settings stay per track.
       compareSide: { type: 'CompareSide', default: 'a', preset: true },
       compareOther: { type: 'CompareSnapshot?', default: null, preset: true },
+      // One-based band slot; zero means no solo. Not part of presets or A/B.
+      soloBand: { type: 'uint8', default: 0, audio: true },
       analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },
       analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192' },
       analyzerWindow: { type: 'AnalyzerWindow', default: 'hann' },

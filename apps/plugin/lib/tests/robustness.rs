@@ -2,7 +2,7 @@
 //! any size, a broken sample, long silence, and automation of everything at
 //! once.
 
-use prism::PluginProcessor;
+use prism::{BANDS, PluginProcessor};
 use soundor::testing::TestProcessor;
 
 const RATE: f64 = 48_000.0;
@@ -140,8 +140,8 @@ fn automating_everything_at_once_stays_finite_and_bounded() {
     for _ in 0..(RATE as usize * 5 / 128) {
         // A few changes a block, anywhere.
         for _ in 0..4 {
-            let slot = 1 + random.below(24) as usize;
-            let (field, value) = match random.below(10) as usize {
+            let slot = 1 + random.below(BANDS) as usize;
+            let (field, value) = match random.below(9) as usize {
                 0 => ("Active", random.below(2)),
                 1 => ("Enabled", random.below(2)),
                 2 => ("Type", random.below(7)),
@@ -150,7 +150,6 @@ fn automating_everything_at_once_stays_finite_and_bounded() {
                 5 => ("Q", 0.025 * 1600f64.powf(random.next())),
                 6 => ("Slope", random.below(5)),
                 7 => ("Channel", random.below(5)),
-                8 => ("Solo", random.below(2)),
                 _ => ("Gain", 0.0),
             };
             processor.set_parameter(&format!("band{slot}{field}"), value);
@@ -159,6 +158,7 @@ fn automating_everything_at_once_stays_finite_and_bounded() {
             0 => processor.set_parameter("bypass", random.below(2)),
             1 => processor.set_parameter("inputGain", 48.0 * random.next() - 24.0),
             2 => processor.set_parameter("outputGain", 48.0 * random.next() - 24.0),
+            3 => processor.state_mut().solo_band = random.below(BANDS + 2) as u8,
             _ => {}
         }
         let output = processor.process(&[&input, &input]);

@@ -53,7 +53,6 @@ export interface BandSettings {
   q: number;
   slope: Slope;
   channel: Channel;
-  solo: boolean;
 }
 
 export const defaultBand: BandSettings = {
@@ -65,7 +64,6 @@ export const defaultBand: BandSettings = {
   q: 0.707,
   slope: 'db24',
   channel: 'stereo',
-  solo: false,
 };
 
 export const bandFields = [
@@ -77,7 +75,6 @@ export const bandFields = [
   'q',
   'slope',
   'channel',
-  'solo',
 ] as const satisfies readonly (keyof BandSettings)[];
 
 export type BandField = (typeof bandFields)[number];

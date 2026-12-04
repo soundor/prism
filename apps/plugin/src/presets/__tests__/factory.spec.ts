@@ -15,6 +15,8 @@ test('loading a factory preset preserves the view and bypass, resets A/B, and un
   parameters.inputGain.set(3);
   switchCompare('b');
   parameters.outputGain.set(-4);
+  parameters.band1Active.set(true);
+  state.soloBand.set(1);
   parameters.bypass.set(true);
 
   loadFactoryPreset({
@@ -27,6 +29,7 @@ test('loading a factory preset preserves the view and bypass, resets A/B, and un
   expect(state.showKeyboard.get()).toBe(true);
   expect(state.compareSide.get()).toBe('a');
   expect(state.compareOther.get()).toBeNull();
+  expect(state.soloBand.get()).toBe(0);
   expect(parameters.band1Frequency.get()).toBe(85);
   expect(parameters.outputGain.get()).toBe(0);
   expect(parameters.bypass.get()).toBe(true);
@@ -36,12 +39,26 @@ test('loading a factory preset preserves the view and bypass, resets A/B, and un
   expect(presets.getSnapshot().selected).toEqual({ source: 'factory', id: 'init' });
   expect(state.compareSide.get()).toBe('b');
   expect(state.compareOther.get()?.inputGain).toBe(3);
+  expect(state.soloBand.get()).toBe(1);
   expect(parameters.outputGain.get()).toBe(-4);
 
   history.redo();
   expect(presets.getSnapshot().selected).toEqual({ source: 'factory', id: 'vocal-presence' });
   expect(state.displayRange.get()).toBe('db24');
   expect(state.compareOther.get()).toBeNull();
+  expect(state.soloBand.get()).toBe(0);
+});
+
+test('switching A/B clears solo instead of storing it with the other setup', () => {
+  parameters.band1Active.set(true);
+  state.soloBand.set(1);
+  switchCompare('b');
+  expect(state.soloBand.get()).toBe(0);
+  expect(state.compareOther.get()?.bands[0]).toMatchObject({ active: true, solo: false });
+
+  switchCompare('a');
+  expect(parameters.band1Active.get()).toBe(true);
+  expect(state.soloBand.get()).toBe(0);
 });
 
 test('a project saved before schema versions restores its EQ, A/B and view settings', () => {

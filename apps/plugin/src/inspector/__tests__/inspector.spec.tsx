@@ -8,6 +8,7 @@ import {
 } from '@soundor/testing-library/react';
 import { history } from 'soundor:history';
 import { parameters } from 'soundor:parameters';
+import { state } from 'soundor:state';
 import { beforeEach, expect, test } from 'vitest';
 
 import { App } from '../../app/app';
@@ -124,8 +125,9 @@ test('turns bands on and off together, solos one band, and deletes the selection
   const user = userEvent.setup();
   await render(<App />);
   addBand(1);
-  addBand(2, { enabled: false, solo: true });
+  addBand(2, { enabled: false });
   addBand(3);
+  state.soloBand.set(2);
 
   await user.click(await screen.findByRole('option', { name: /^Band 1,/ }));
   ctrlClick(2);
@@ -138,13 +140,16 @@ test('turns bands on and off together, solos one band, and deletes the selection
   ctrlClick(2);
   await screen.findByText('Band 1');
   await user.click(screen.getByLabelText('Solo band'));
-  await waitFor(() => expect(parameters.band1Solo.get()).toBe(true));
-  expect(parameters.band2Solo.get()).toBe(false);
+  await waitFor(() => expect(state.soloBand.get()).toBe(1));
+  history.undo();
+  expect(state.soloBand.get()).toBe(2);
+  history.redo();
+  expect(state.soloBand.get()).toBe(1);
 
   ctrlClick(3);
   await user.click(await screen.findByLabelText('Delete 2 bands'));
   await waitFor(() => expect(parameters.band1Active.get()).toBe(false));
   expect(parameters.band3Active.get()).toBe(false);
-  expect(parameters.band1Solo.get()).toBe(false);
+  expect(state.soloBand.get()).toBe(0);
   await screen.findByText('Select a band to edit it');
 });

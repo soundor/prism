@@ -184,7 +184,7 @@ function Cells({ bands }: { bands: readonly Band[] }) {
         <CellDivider />
         <ActionsCell
           on={allOn ? true : someOn ? 'mixed' : false}
-          solo={single ? single.solo : null}
+          slot={slot}
           count={bands.length}
         />
       </View>
@@ -283,7 +283,7 @@ const ChannelCell = memo(function ChannelCell({ channel }: { channel: Channel | 
 
 const ActionsCell = memo(function ActionsCell(props: {
   on: boolean | 'mixed';
-  solo: boolean | null;
+  slot: number | null;
   count: number;
 }) {
   return (

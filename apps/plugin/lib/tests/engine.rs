@@ -12,6 +12,7 @@ const BLOCK: usize = 256;
 #[derive(Clone, Copy)]
 struct Block {
     bands: [BandParameters; BANDS],
+    solo_band: u8,
     bypass: bool,
     input_gain: f64,
     output_gain: f64,
@@ -21,6 +22,7 @@ impl Default for Block {
     fn default() -> Self {
         Self {
             bands: [BandParameters::default(); BANDS],
+            solo_band: 0,
             bypass: false,
             input_gain: 0.0,
             output_gain: 0.0,
@@ -65,6 +67,7 @@ fn render(
     fn settings(block: &Block) -> Settings<'_> {
         Settings {
             bands: &block.bands,
+            solo_band: block.solo_band,
             bypass: block.bypass,
             input_gain: block.input_gain,
             output_gain: block.output_gain,
@@ -191,17 +194,9 @@ fn input_and_output_gain_add_up() {
 
 #[test]
 fn solo_plays_the_part_a_band_shapes() {
-    let soloed = |parameters: BandParameters| {
-        with(&[
-            (0, bell(100.0, -12.0)),
-            (
-                5,
-                BandParameters {
-                    solo: true,
-                    ..parameters
-                },
-            ),
-        ])
+    let soloed = |parameters: BandParameters| Block {
+        solo_band: 6,
+        ..with(&[(0, bell(100.0, -12.0)), (5, parameters)])
     };
     // A bell is heard as a band pass at its frequency and Q, at 0 dB.
     let bell = soloed(band(FilterType::Bell, 2000.0, 9.0, 4.0));
@@ -218,32 +213,46 @@ fn solo_plays_the_part_a_band_shapes() {
     let cut = soloed(band(FilterType::HighCut, 2000.0, 0.0, NEUTRAL_Q));
     assert!(stereo_gain(cut, 16_000.0, false).0.abs() < 0.1);
     assert!(stereo_gain(cut, 200.0, false).0 < -30.0);
-    // A band that is off can't be soloed.
-    let off = with(&[(
-        0,
-        BandParameters {
-            solo: true,
-            enabled: false,
-            ..band(FilterType::Bell, 2000.0, 9.0, 4.0)
-        },
-    )]);
-    assert_db(
-        stereo_gain(off, 200.0, false).0,
-        0.0,
-        "solo on a band that is off",
-    );
+}
+
+#[test]
+fn inaudible_or_invalid_solo_slots_leave_the_normal_eq_playing() {
+    let bands = with(&[
+        (0, bell(200.0, 6.0)),
+        (
+            1,
+            BandParameters {
+                enabled: false,
+                ..bell(1000.0, -9.0)
+            },
+        ),
+    ]);
+    for (slot, reason) in [
+        (0, "none"),
+        (2, "off"),
+        (3, "inactive"),
+        (255, "out of range"),
+    ] {
+        let block = Block {
+            solo_band: slot,
+            ..bands
+        };
+        assert_db(stereo_gain(block, 200.0, false).0, 6.0, reason);
+    }
 }
 
 #[test]
 fn a_soloed_left_band_leaves_the_right_channel_silent() {
-    let block = with(&[(
-        0,
-        BandParameters {
-            solo: true,
-            channel: Channel::Left,
-            ..bell(1000.0, 6.0)
-        },
-    )]);
+    let block = Block {
+        solo_band: 1,
+        ..with(&[(
+            0,
+            BandParameters {
+                channel: Channel::Left,
+                ..bell(1000.0, 6.0)
+            },
+        )])
+    };
     let (l, r) = stereo_gain(block, 1000.0, false);
     assert_db(l, 0.0, "left");
     assert!(r < -100.0, "right: {r:.1} dB");
@@ -254,13 +263,8 @@ fn bypass_takes_precedence_over_solo_and_gain() {
     let block = Block {
         bypass: true,
         input_gain: 6.0,
-        ..with(&[(
-            0,
-            BandParameters {
-                solo: true,
-                ..bell(1000.0, 6.0)
-            },
-        )])
+        solo_band: 1,
+        ..with(&[(0, bell(1000.0, 6.0))])
     };
     let input = sine(300.0, 4096, 0.0);
     let (l, r) = render(|_| block, &input, Some(&input));
@@ -346,7 +350,10 @@ fn changes_do_not_click() {
         (
             "solo",
             with(&[(0, base)]),
-            with(&[(0, BandParameters { solo: true, ..base })]),
+            Block {
+                solo_band: 1,
+                ..with(&[(0, base)])
+            },
         ),
         (
             "bypass",

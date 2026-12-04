@@ -100,7 +100,7 @@ export const useAllBands = (): readonly Band[] => useSyncExternalStore(subscribe
  * The fields that decide how a band is drawn and listed, apart from where
  * its marker is: a band strip or a menu needs these and no others.
  */
-const shapeFields = ['active', 'enabled', 'type', 'slope', 'channel', 'solo'] as const;
+const shapeFields = ['active', 'enabled', 'type', 'slope', 'channel'] as const;
 
 /** The same bands in the same slots, alike in every field but frequency, gain and Q. */
 export function sameShapes(a: readonly Band[], b: readonly Band[]): boolean {
@@ -119,7 +119,7 @@ const itself = <T>(value: T) => value;
 
 /**
  * The bands in use, re-rendering when one is added or removed or changes
- * type, slope, channel, on or solo, and not while it is dragged. Its
+ * type, slope, channel or on, and not while it is dragged. Its
  * frequency, gain and Q are those of the last such change: for views that do
  * not show them, or bind to the parameters themselves.
  */

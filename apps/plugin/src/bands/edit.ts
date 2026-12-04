@@ -1,4 +1,5 @@
 import { history } from 'soundor:history';
+import { state } from 'soundor:state';
 
 import { bandParameter } from './band-parameters';
 import {
@@ -65,7 +66,11 @@ function insertBand(bands: readonly Band[], settings: Partial<BandSettings>, lab
   const slot = freeSlot(bands);
   if (slot === null) return null;
   const band = { ...defaultBand, ...settings, active: true };
-  history.transaction(label, () => writeSlot(slot, band));
+  history.transaction(label, () => {
+    // An inactive slot may still be named by a restored project or a host edit.
+    if (state.soloBand.get() === slot) state.soloBand.set(0);
+    writeSlot(slot, band);
+  });
   selectOnly(slot);
   return slot;
 }
@@ -73,14 +78,22 @@ function insertBand(bands: readonly Band[], settings: Partial<BandSettings>, lab
 export function deleteBands(slots: readonly number[]) {
   if (slots.length === 0) return;
   history.transaction(slots.length === 1 ? 'Delete band' : 'Delete bands', () => {
+    if (slots.includes(state.soloBand.get())) state.soloBand.set(0);
     for (const slot of slots) writeSlot(slot, defaultBand);
   });
 }
 
 /** Solos one band, which unsolos any other; or unsolos it. */
-export function setSolo(bands: readonly Band[], slot: number, on: boolean) {
-  history.transaction(on ? 'Solo band' : 'Unsolo band', () => {
-    for (const band of bands) bandParameter(band.slot, 'solo').set(on && band.slot === slot);
+export function toggleSolo(slot: number) {
+  if (
+    !bandSlots.includes(slot) ||
+    !bandParameter(slot, 'active').get() ||
+    !bandParameter(slot, 'enabled').get()
+  )
+    return;
+  const soloed = state.soloBand.get() === slot;
+  state.soloBand.set(soloed ? 0 : slot, {
+    history: { label: soloed ? 'Unsolo band' : 'Solo band' },
   });
 }
 
