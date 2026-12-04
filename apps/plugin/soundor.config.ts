@@ -173,33 +173,33 @@ export default defineSoundorConfig({
     maxHeight: 1440,
   },
   runtimes: [vst3Runtime(), webRuntime({ inputs: './web/inputs.ts' })],
-  parameterGroups: {
-    global: { label: 'Global' },
-    ...Object.fromEntries(bandSlots.map((slot) => [`band${slot}`, { label: `Band ${slot}` }])),
-  },
-  parameters: {
-    bypass: { type: 'boolean', label: 'Bypass', default: false, role: 'bypass', group: 'global' },
-    inputGain: {
-      type: 'float32',
-      label: 'Input gain',
-      min: -IO_GAIN_LIMIT,
-      max: IO_GAIN_LIMIT,
-      default: 0,
-      ...decibels,
-      group: 'global',
+  schema: {
+    parameterGroups: {
+      global: { label: 'Global' },
+      ...Object.fromEntries(bandSlots.map((slot) => [`band${slot}`, { label: `Band ${slot}` }])),
     },
-    outputGain: {
-      type: 'float32',
-      label: 'Output gain',
-      min: -IO_GAIN_LIMIT,
-      max: IO_GAIN_LIMIT,
-      default: 0,
-      ...decibels,
-      group: 'global',
+    parameters: {
+      bypass: { type: 'boolean', label: 'Bypass', default: false, role: 'bypass', group: 'global' },
+      inputGain: {
+        type: 'float32',
+        label: 'Input gain',
+        min: -IO_GAIN_LIMIT,
+        max: IO_GAIN_LIMIT,
+        default: 0,
+        ...decibels,
+        group: 'global',
+      },
+      outputGain: {
+        type: 'float32',
+        label: 'Output gain',
+        min: -IO_GAIN_LIMIT,
+        max: IO_GAIN_LIMIT,
+        default: 0,
+        ...decibels,
+        group: 'global',
+      },
+      ...Object.assign({}, ...bandSlots.map(bandParameters)),
     },
-    ...Object.assign({}, ...bandSlots.map(bandParameters)),
-  },
-  native: {
     types: {
       FilterType: { enum: filterTypes.map((option) => option.value) },
       Slope: { enum: slopes.map((option) => option.value) },
@@ -231,6 +231,26 @@ export default defineSoundorConfig({
       DisplayMode: { enum: ['magnitude', 'phase'] },
       DisplayRange: { enum: ['db3', 'db6', 'db12', 'db24', 'db30'] },
     },
+    // Saved with the DAW project. Field names are persistent identities.
+    state: {
+      // Loading a factory preset resets A/B. View settings stay per track.
+      compareSide: { type: 'CompareSide', default: 'a', preset: true },
+      compareOther: { type: 'CompareSnapshot?', default: null, preset: true },
+      analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },
+      analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192' },
+      analyzerWindow: { type: 'AnalyzerWindow', default: 'hann' },
+      analyzerSmoothing: { type: 'AnalyzerSmoothing', default: 'oct6' },
+      analyzerSpeed: { type: 'AnalyzerSpeed', default: 'medium' },
+      analyzerTilt: { type: 'float32', default: 4.5 },
+      analyzerFloor: { type: 'AnalyzerFloor', default: 'db90' },
+      analyzerPeakHold: { type: 'boolean', default: false },
+      displayMode: { type: 'DisplayMode', default: 'magnitude' },
+      displayRange: { type: 'DisplayRange', default: 'db12' },
+      showSpectrogram: { type: 'boolean', default: false },
+      showKeyboard: { type: 'boolean', default: false },
+    },
+  },
+  native: {
     // The editor asks the processor to analyze while it shows the analyzer.
     // The analyzer's settings are enums, which the processor cannot read as
     // state, so the controller hands it them as a resource.
@@ -255,26 +275,6 @@ export default defineSoundorConfig({
       // across the graph's range, in dBFS, at the FFT's own resolution.
       spectrogram: { type: 'buffer<float32>', maxLength: 4096 },
     },
-  },
-  // Saved with the DAW project. Field names are persistent identities.
-  state: {
-    // A/B: the slot on screen, and the other one. Null until B is first used,
-    // when it starts from the default setup.
-    compareSide: { type: 'CompareSide', default: 'a' },
-    compareOther: { type: 'CompareSnapshot?', default: null },
-    // View settings, kept per track.
-    analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },
-    analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192' },
-    analyzerWindow: { type: 'AnalyzerWindow', default: 'hann' },
-    analyzerSmoothing: { type: 'AnalyzerSmoothing', default: 'oct6' },
-    analyzerSpeed: { type: 'AnalyzerSpeed', default: 'medium' },
-    analyzerTilt: { type: 'float32', default: 4.5 },
-    analyzerFloor: { type: 'AnalyzerFloor', default: 'db90' },
-    analyzerPeakHold: { type: 'boolean', default: false },
-    displayMode: { type: 'DisplayMode', default: 'magnitude' },
-    displayRange: { type: 'DisplayRange', default: 'db12' },
-    showSpectrogram: { type: 'boolean', default: false },
-    showKeyboard: { type: 'boolean', default: false },
   },
   presets: factoryPresets.map(({ id, name, bands }) => ({
     id,
