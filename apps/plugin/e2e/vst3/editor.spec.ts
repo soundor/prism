@@ -16,12 +16,6 @@ async function gainAt(plugin: Plugin, frequency: number) {
   return 20 * Math.log10(rms(settled(outputs[0]![0]!)) / rms(settled(input)));
 }
 
-/** The accessible value text of the node with this role and name. */
-async function valueText(plugin: Plugin, role: string, name: string) {
-  const node = await plugin.getByRole(role, { name, exact: true }).getAccessibility();
-  return (node.value as { text?: string } | undefined)?.text;
-}
-
 /** Types `value` into a value field (`adjustable` natively, `slider` on the web), as a double-click opens it. */
 async function enter(plugin: Plugin, name: string, value: string) {
   const box = await plugin.getByRole('adjustable', { name, exact: true }).getBounds();
@@ -41,7 +35,7 @@ test('the editor opens at its reference size, on the host’s track', async () =
 test('a band added and boosted in the editor boosts the audio, and the meter shows it', async () => {
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
-  expect((await plugin.parameter('Band 1 active').get()).plain).toBe(1);
+  await expect(plugin.parameter('Band 1 active')).toHaveNormalizedValue(1);
   expect(await gainAt(plugin, 1000)).toBeCloseTo(0, 1);
 
   await enter(plugin, 'Gain', '6');
@@ -49,7 +43,9 @@ test('a band added and boosted in the editor boosts the audio, and the meter sho
   expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
 
   // A sine at 0.25, 6 dB up: about -6 dBFS.
-  await expect.poll(() => valueText(plugin, 'progressbar', 'Output level, left')).toBe('−6.0 dB');
+  await expect(
+    plugin.getByRole('progressbar', { name: 'Output level, left', exact: true }),
+  ).toHaveValueText('−6.0 dB');
 });
 
 test('host automation shows in the editor', async () => {
@@ -57,9 +53,9 @@ test('host automation shows in the editor', async () => {
   await plugin.parameter('Band 2 active').set({ plain: 1 });
   await plugin.parameter('Band 2 frequency').set({ plain: 250 });
   await plugin.parameter('Band 2 gain').set({ plain: -9 });
-  await expect
-    .poll(() => valueText(plugin, 'adjustable', 'Band 2, Bell'))
-    .toBe('250 Hz, −9.0 dB, Q 0.707');
+  await expect(
+    plugin.getByRole('adjustable', { name: 'Band 2, Bell', exact: true }),
+  ).toHaveValueText('250 Hz, −9.0 dB, Q 0.707');
   await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
 });
 
@@ -70,7 +66,7 @@ test('global bypass in the editor passes the audio through untouched', async () 
   expect(await gainAt(plugin, 1000)).toBeCloseTo(12, 1);
 
   await plugin.getByRole('togglebutton', { name: 'Global bypass', exact: true }).click();
-  expect((await plugin.parameter('Bypass').get()).plain).toBe(1);
+  await expect(plugin.parameter('Bypass')).toHaveNormalizedValue(1);
   await gainAt(plugin, 1000); // the crossfade
   const input = sine(1000, { seconds: 0.5, amplitude: 0.25 });
   const { outputs } = await plugin.host.process({ inputs: [[input, input]] });
