@@ -29,7 +29,6 @@ const chip = (slot: number) => screen.getByRole('option', { name: new RegExp(`^B
 // run as Linux), Shift selects a range.
 const ctrlClick = (slot: number) => fireEvent.click(chip(slot), { ctrlKey: true });
 const shiftClick = (slot: number) => fireEvent.click(chip(slot), { shiftKey: true });
-const valueText = (label: string) => screen.getByLabelText(label).accessibility.value?.text;
 
 test('asks for a band, and Add puts one in the first free slot and selects it', async () => {
   const user = userEvent.setup();
@@ -45,7 +44,7 @@ test('asks for a band, and Add puts one in the first free slot and selects it', 
   expect(screen.getByText('2/24')).toBeDefined();
   expect(parameters.band2Active.get()).toBe(true);
   expect(chip(2).accessibility.state?.selected).toBe(true);
-  expect(valueText('Frequency')).toBe('1.00 kHz');
+  expect(screen.getByLabelText('Frequency')).toHaveValueText('1.00 kHz');
 });
 
 test('a chip press selects its band alone, Ctrl adds or removes one, Shift a range', async () => {
@@ -82,7 +81,7 @@ test('says which settings the type does not use', async () => {
   await user.click(await screen.findByRole('option', { name: /^Band 1,/ }));
   await screen.findByText('Not used by notch');
   expect(screen.getByText('Cut filters only')).toBeDefined();
-  expect(valueText('Q')).toBe('0.707');
+  expect(screen.getByLabelText('Q')).toHaveValueText('0.707');
 
   await user.click(chip(2));
   await screen.findByText('Not used at 6 dB/oct');
@@ -99,9 +98,9 @@ test('shows values the selected bands share, and Mixed for the others', async ()
   await user.click(await screen.findByRole('option', { name: /^Band 1,/ }));
   ctrlClick(2);
   await screen.findByText('2 selected');
-  expect(valueText('Gain')).toBe('+3.0 dB');
-  expect(valueText('Frequency offset')).toBe('Mixed');
-  expect(screen.getByLabelText('Filter type').accessibility.value?.text).toBe('Mixed');
+  expect(screen.getByLabelText('Gain')).toHaveValueText('+3.0 dB');
+  expect(screen.getByLabelText('Frequency offset')).toHaveValueText('Mixed');
+  expect(screen.getByLabelText('Filter type')).toHaveValueText('Mixed');
 });
 
 test('moves several bands by one offset, as one undo step', async () => {

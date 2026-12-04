@@ -8,8 +8,7 @@ import { App } from '../../app/app';
 // The band strip's chips have the same labels: markers are the ones that are not options.
 const markers = () =>
   screen.queryAllByLabelText(/^Band \d+, /).filter((node) => node.accessibility.role !== 'option');
-const markerText = (name: string) =>
-  markers().find((node) => node.accessibility.label === name)?.accessibility.value?.text;
+const marker = (name: string) => markers().find((node) => node.accessibility.label === name);
 
 test('draws a marker for each active slot only', async () => {
   await render(<App />);
@@ -21,7 +20,7 @@ test('draws a marker for each active slot only', async () => {
   testParameters.set('band3Gain', 3.4);
   testParameters.set('band3Q', 0.7);
   await waitFor(() => expect(markers()).toHaveLength(1));
-  expect(markerText('Band 3, High shelf')).toBe('11.5 kHz, +3.4 dB, Q 0.700');
+  expect(marker('Band 3, High shelf')).toHaveValueText('11.5 kHz, +3.4 dB, Q 0.700');
 
   testParameters.set('band3Active', false);
   await waitFor(() => expect(markers()).toHaveLength(0));
@@ -38,7 +37,7 @@ test('follows a factory preset', async () => {
     'Band 4, Notch',
     'Band 5, High shelf',
   ]);
-  expect(markerText('Band 4, Notch')).toBe('6.40 kHz, Q 6.00, Mid');
+  expect(marker('Band 4, Notch')).toHaveValueText('6.40 kHz, Q 6.00, Mid');
 });
 
 test('shows what a type uses, and when a band is off or soloed', async () => {
@@ -52,12 +51,12 @@ test('shows what a type uses, and when a band is off or soloed', async () => {
   testParameters.set('band2Active', true);
   state.soloBand.set(2);
   await waitFor(() => expect(markers()).toHaveLength(2));
-  expect(markerText('Band 1, Low cut')).toBe('40.0 Hz, 6 dB/oct, bypassed');
-  expect(markerText('Band 2, Bell')).toBe('1.00 kHz, 0.0 dB, Q 0.707, solo');
+  expect(marker('Band 1, Low cut')).toHaveValueText('40.0 Hz, 6 dB/oct, bypassed');
+  expect(marker('Band 2, Bell')).toHaveValueText('1.00 kHz, 0.0 dB, Q 0.707, solo');
 
   testParameters.set('band2Enabled', false);
   await waitFor(() =>
-    expect(markerText('Band 2, Bell')).toBe('1.00 kHz, 0.0 dB, Q 0.707, bypassed'),
+    expect(marker('Band 2, Bell')).toHaveValueText('1.00 kHz, 0.0 dB, Q 0.707, bypassed'),
   );
 });
 

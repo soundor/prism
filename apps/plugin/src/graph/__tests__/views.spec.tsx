@@ -51,7 +51,7 @@ test('the spectrogram replaces the spectrum while it is on', async () => {
   await user.click(toggle('Spectrogram'));
   await waitFor(() => expect(spectrogram()).toBeDefined());
   expect(state.showSpectrogram.get()).toBe(true);
-  expect(toggle('Spectrogram').accessibility.state?.checked).toBe(true);
+  expect(toggle('Spectrogram')).toBeChecked();
   expect(screen.queryByText('Pre EQ')).toBeNull();
 
   await user.click(toggle('Spectrogram'));
