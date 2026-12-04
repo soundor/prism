@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     // Libraries that import soundor:* run through Vite, as @soundor/react
     // does, so the simulated runtime serves those imports. @soundor/vitest
-    // 0.21 inlines only its own packages.
+    // inlines its own packages.
     server: { deps: { inline: ['@soundor/components', '@soundor/icons'] } },
   },
 });

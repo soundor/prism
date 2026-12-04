@@ -29,7 +29,7 @@ test('draws a marker for each active slot only', async () => {
 
 test('follows a factory preset', async () => {
   await render(<App />);
-  presets.factory.load('vocal-presence');
+  presets.load({ source: 'factory', id: 'vocal-presence' });
   await waitFor(() => expect(markers()).toHaveLength(5));
   expect(markers().map((node) => node.accessibility.label)).toEqual([
     'Band 1, Low cut',

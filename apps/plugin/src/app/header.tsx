@@ -144,8 +144,8 @@ function BypassToggle() {
 function PresetControls() {
   const theme = useTheme();
   const { factoryId, modified } = useFactorySelection();
-  const catalog = presets.factory.list();
-  const index = catalog.findIndex((preset) => preset.id === factoryId);
+  const catalog = presets.list().filter((preset) => preset.ref.source === 'factory');
+  const index = catalog.findIndex((preset) => preset.ref.id === factoryId);
   const name = catalog[index]?.name ?? 'Custom';
   const step = (delta: -1 | 1) => {
     const i =
@@ -206,8 +206,8 @@ function PresetControls() {
           <Menu.Label>Factory</Menu.Label>
           {catalog.map((preset) => (
             <Menu.Item
-              key={preset.id}
-              checked={preset.id === factoryId}
+              key={preset.ref.id}
+              checked={preset.ref.id === factoryId}
               onPress={() => loadFactoryPreset(preset)}
             >
               {preset.name}
