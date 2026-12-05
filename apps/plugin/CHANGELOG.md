@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/soundor/prism/compare/v0.2.0...v0.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** upgrade Prism to Soundor 0.23 ([d8bf21b](https://github.com/soundor/prism/commit/d8bf21b4442e2ef48b2acd8d7a948366755d72d5))
+
 ## [0.2.0](https://github.com/soundor/prism/compare/v0.1.0...v0.2.0) (2026-12-04)
 
 
