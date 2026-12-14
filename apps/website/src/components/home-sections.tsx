@@ -306,7 +306,7 @@ export function MorePlugins() {
             </p>
           </div>
           <a
-            href={`${soundor}/plugins`}
+            href={`${soundor}/plugins/`}
             className={buttonVariants({
               variant: 'primary',
               className: 'shrink-0 gap-1.5 px-4 py-2.5',
