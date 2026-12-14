@@ -179,7 +179,7 @@ export function Questions() {
         </Accordion>
         <Accordion title="Can I build it myself?">
           Yes, with Node and Rust.{' '}
-          <Link className="underline" to="/docs/$" params={{ _splat: 'building' }}>
+          <Link className="underline" to="/docs/$/" params={{ _splat: 'building' }}>
             Build from source
           </Link>{' '}
           has the steps.
@@ -361,7 +361,7 @@ export function TryIt() {
             The same Prism as the plugin, running on this site. No download, no sign-up.
           </p>
           <Link
-            to="/demo"
+            to="/demo/"
             className={buttonVariants({
               variant: 'primary',
               className: 'mt-6 gap-2 px-5 py-3 text-base',

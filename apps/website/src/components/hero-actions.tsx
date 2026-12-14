@@ -24,7 +24,7 @@ export function HeroActions() {
   const visitor = useVisitorPlatform();
   const platform = platforms.find((entry) => entry.id === visitor);
   const docs = (
-    <Link className={outline} to="/docs/$" params={{ _splat: '' }}>
+    <Link className={outline} to="/docs/$/" params={{ _splat: '' }}>
       Read the docs
     </Link>
   );
@@ -75,7 +75,7 @@ export function HeroActions() {
         </>
       }
     >
-      <Link className={primary} to="/demo">
+      <Link className={primary} to="/demo/">
         <Play aria-hidden className="size-4" />
         Play in your browser
       </Link>
