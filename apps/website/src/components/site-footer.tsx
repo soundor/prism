@@ -25,10 +25,10 @@ function Legal() {
         . Music you make with it is yours.
       </p>
       <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
-        <a className={link} href={`${soundor}/privacy`}>
+        <a className={link} href={`${soundor}/privacy/`}>
           Privacy
         </a>
-        <a className={link} href={`${soundor}/brand`}>
+        <a className={link} href={`${soundor}/brand/`}>
           Brand
         </a>
       </nav>
@@ -55,7 +55,7 @@ export function SiteFooter() {
             <a className={link} href={repository}>
               GitHub
             </a>
-            <a className={link} href={`${soundor}/plugins`}>
+            <a className={link} href={`${soundor}/plugins/`}>
               More plugins
             </a>
             <a className={link} href={`${soundor}/`}>
