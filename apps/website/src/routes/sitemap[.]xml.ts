@@ -1,14 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 
+import { pageUrl } from '../page-url';
 import { source } from '../source';
-
-const origin = 'https://prism.soundor.dev';
 
 function sitemap(): string {
   const paths = ['/', '/demo', ...source.getPages().map((page) => page.url)];
   const entries = paths.map((path) => {
-    // GitHub Pages serves prerendered pages from directory indexes.
-    const url = new URL(`${path.replace(/\/$/, '')}/`, origin).href;
+    const url = pageUrl(path);
     return `  <url><loc>${url.replaceAll('&', '&amp;')}</loc></url>`;
   });
   return [

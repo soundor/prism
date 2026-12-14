@@ -10,7 +10,7 @@ export function Downloads({ centered = false }: { readonly centered?: boolean })
     return (
       <p className={`text-fd-muted-foreground ${align}`}>
         Prism has no release yet.{' '}
-        <Link className="underline" to="/docs/$" params={{ _splat: 'building' }}>
+        <Link className="underline" to="/docs/$/" params={{ _splat: 'building' }}>
           Build it from source
         </Link>
         , or check{' '}
