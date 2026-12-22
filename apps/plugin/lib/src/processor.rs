@@ -61,7 +61,7 @@ impl Processor for PluginProcessor {
             analyzer.capture_pre(left, right.as_deref(), pre_gain);
             engine.process(&settings, left, right.as_deref_mut());
             meter.process(left, right.as_deref());
-            measured = analyzer.capture_post(left, right.as_deref());
+            measured = analyzer.capture_post(left, right.as_deref(), ctx.transport.playing);
         }
         ctx.streams.output_levels.publish(&meter.levels());
         if measured.spectrum {

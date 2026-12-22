@@ -44,6 +44,10 @@ const SPEEDS: [f64; 3] = [0.26, 0.093, 0.036];
 const SMOOTHING: [usize; 4] = [0, 1, 2, 5];
 /// The level of silence, in dBFS: below anything the editor draws.
 pub const SILENCE: f32 = -120.0;
+/// The sample peak, -90 dBFS, under which a stopped host's output counts as
+/// over: low enough for a tail to be drawn as it fades, high enough that
+/// dither or a faint noise floor does not keep the spectrogram moving.
+const QUIET: f32 = 3.162_277_7e-5;
 /// Values in a published spectrum: the pre spectrum, the post one, then the
 /// post one's held peaks.
 pub const SPECTRUM_LENGTH: usize = 3 * GRID_POINTS;
@@ -117,6 +121,8 @@ pub struct Analyzer {
     write: usize,
     /// Samples since the last frame.
     since: usize,
+    /// The post signal's sample peak since the last frame.
+    peak: f32,
     hop: usize,
     settings: Option<Settings>,
     readings: [Reading; GRID_POINTS],
@@ -157,6 +163,7 @@ impl Analyzer {
             rings: [vec![0.0; MAX_SIZE], vec![0.0; MAX_SIZE]],
             write: 0,
             since: 0,
+            peak: 0.0,
             hop: (sample_rate / FRAMES_PER_SECOND).round().max(1.0) as usize,
             settings: None,
             readings: [Reading::Beyond; GRID_POINTS],
@@ -179,6 +186,7 @@ impl Analyzer {
         self.peaks = Peaks::new();
         self.spectrogram.fill(SILENCE);
         self.since = 0;
+        self.peak = 0.0;
     }
 
     /// Takes the settings for this block; `None` stops analyzing. A change
@@ -220,10 +228,14 @@ impl Analyzer {
     }
 
     /// Takes in the block the EQ put out, and measures if a frame is due:
-    /// returns what there is new to publish.
-    pub fn capture_post(&mut self, left: &[f32], right: Option<&[f32]>) -> Measured {
+    /// returns what there is new to publish. The spectrogram, a history,
+    /// holds still once the host is not `playing` and nothing is heard; live
+    /// input and tails still move it.
+    pub fn capture_post(&mut self, left: &[f32], right: Option<&[f32]>, playing: bool) -> Measured {
         for i in 0..left.len() {
-            self.rings[1][self.write] = mono(left, right, i);
+            let sample = mono(left, right, i);
+            self.peak = self.peak.max(sample.abs());
+            self.rings[1][self.write] = sample;
             self.write = (self.write + 1) % MAX_SIZE;
         }
         self.since += left.len();
@@ -232,9 +244,11 @@ impl Analyzer {
         }
         let hops = self.since / self.hop;
         self.since %= self.hop;
+        let heard = std::mem::take(&mut self.peak) > QUIET;
         let Some(settings) = self.settings else {
             return Measured::default();
         };
+        let spectrogram = settings.spectrogram && (playing || heard);
         if settings.spectrum {
             let elapsed = (hops * self.hop) as f64 / self.sample_rate;
             let target = 1.0 - (-elapsed / settings.speed).exp();
@@ -244,15 +258,15 @@ impl Analyzer {
             self.transform(1, settings.size);
             self.average(1, amount);
             self.shape(&settings, elapsed as f32);
-        } else {
+        } else if spectrogram {
             self.transform(1, settings.size);
         }
-        if settings.spectrogram {
+        if spectrogram {
             self.read_spectrogram(settings.tilt);
         }
         Measured {
             spectrum: settings.spectrum,
-            spectrogram: settings.spectrogram,
+            spectrogram,
         }
     }
 
