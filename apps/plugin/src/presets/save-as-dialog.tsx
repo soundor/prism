@@ -5,7 +5,6 @@ import { useRef, useState, type Ref } from 'react';
 import { presets, type PresetRef } from 'soundor:presets';
 import type { UiNode } from 'soundor:ui';
 
-import { dialogStyles } from './dialog-styles';
 import { errorMessage, useSelectedPreset } from './library';
 import { nameIssue, uniqueName } from './names';
 
@@ -26,7 +25,7 @@ export function SaveAsDialog({
   const field = useRef<UiNode>(null);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <Dialog.Content initialFocus={field} styles={dialogStyles}>
+      <Dialog.Content initialFocus={field}>
         <SaveAsForm
           fieldRef={field}
           onSaved={(ref) => {
@@ -122,7 +121,7 @@ function SaveAsForm({
         </Button>
       </Dialog.Actions>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialog.Content styles={dialogStyles}>
+        <AlertDialog.Content>
           <AlertDialog.Title>{`Replace “${replaces?.name ?? name}”?`}</AlertDialog.Title>
           <AlertDialog.Description>
             This user preset will be overwritten with the current settings. Its old settings can’t

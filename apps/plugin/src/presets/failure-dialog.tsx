@@ -1,7 +1,5 @@
 import { Button, Dialog } from '@soundor/components';
 
-import { dialogStyles } from './dialog-styles';
-
 export interface Failure {
   title: string;
   message: string;
@@ -16,7 +14,7 @@ export function FailureDialog({
 }) {
   return (
     <Dialog open={failure !== null} onOpenChange={onClose}>
-      <Dialog.Content size="sm" styles={dialogStyles}>
+      <Dialog.Content size="sm">
         <Dialog.Title>{failure?.title ?? ''}</Dialog.Title>
         <Dialog.Description>{failure?.message}</Dialog.Description>
         <Dialog.Actions>
