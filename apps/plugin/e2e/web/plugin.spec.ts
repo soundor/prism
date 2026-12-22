@@ -199,6 +199,22 @@ test('the header browses factory presets, tracks edits, and supports undo and re
   await expect(preset).toHaveAccessibleName('Preset: Vocal Presence, factory, modified');
 });
 
+test('a saved preset is there again after a reload', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await header(page).getByRole('button', { name: 'Save preset' }).click();
+  await page.getByRole('menuitem', { name: 'Save as new preset…' }).click();
+  await page.keyboard.type('My EQ');
+  await page.keyboard.press('Enter');
+  const preset = header(page).getByRole('button', { name: /^Preset:/ });
+  await expect(preset).toHaveAccessibleName('Preset: My EQ, user');
+
+  await page.reload();
+  await preset.click();
+  await page.getByRole('menuitem', { name: 'My EQ' }).click();
+  await expect(preset).toHaveAccessibleName('Preset: My EQ, user');
+  await expect(marker(page, 'Band 1, Bell')).toBeVisible();
+});
+
 test('B starts from defaults, keeps its edits independently, and can be copied to A', async ({
   page,
 }) => {

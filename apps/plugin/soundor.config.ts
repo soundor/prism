@@ -226,9 +226,10 @@ export default defineSoundorConfig({
     },
     // Saved with the DAW project. Field names are persistent identities.
     state: {
-      // Loading a factory preset resets A/B. View settings stay per track.
-      compareSide: { type: 'CompareSide', default: 'a', preset: true },
-      compareOther: { type: 'CompareSnapshot?', default: null, preset: true },
+      // Not in presets: the editor resets A/B as it loads one. View settings
+      // stay per track.
+      compareSide: { type: 'CompareSide', default: 'a' },
+      compareOther: { type: 'CompareSnapshot?', default: null },
       // One-based band slot; zero means no solo. Not part of presets or A/B.
       soloBand: { type: 'uint8', default: 0, audio: true },
       analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },

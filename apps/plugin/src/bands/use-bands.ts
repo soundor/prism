@@ -88,7 +88,6 @@ export function getBands(): readonly Band[] {
   return active;
 }
 
-export const allBandsSource: Source<readonly Band[]> = { get: getAllBands, subscribe };
 export const bandsSource: Source<readonly Band[]> = { get: getBands, subscribe };
 
 /** The bands in use (active slots), in slot order, re-rendering on any change. */
