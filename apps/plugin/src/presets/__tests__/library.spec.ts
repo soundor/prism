@@ -6,7 +6,7 @@ import { state } from 'soundor:state';
 import { expect, test } from 'vitest';
 
 import { switchCompare } from '../compare';
-import { loadFactoryPreset } from '../factory';
+import { loadPreset } from '../library';
 
 test('loading a factory preset preserves the view and bypass, resets A/B, and undoes as one edit', () => {
   state.displayRange.set('db24');
@@ -19,7 +19,7 @@ test('loading a factory preset preserves the view and bypass, resets A/B, and un
   state.soloBand.set(1);
   parameters.bypass.set(true);
 
-  loadFactoryPreset({
+  loadPreset({
     ref: { source: 'factory', id: 'vocal-presence' },
     name: 'Vocal Presence',
     metadata: {},

@@ -179,24 +179,24 @@ test('the header browses factory presets, tracks edits, and supports undo and re
   page,
 }) => {
   const toolbar = header(page);
-  const preset = toolbar.getByRole('button', { name: /^Preset menu:/ });
-  await expect(preset).toHaveAccessibleName('Preset menu: Init');
+  const preset = toolbar.getByRole('button', { name: /^Preset:/ });
+  await expect(preset).toHaveAccessibleName('Preset: Init, factory');
   await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
   await toolbar.getByRole('button', { name: 'Previous preset' }).click();
-  await expect(preset).toHaveAccessibleName('Preset menu: Rumble Cleanup');
+  await expect(preset).toHaveAccessibleName('Preset: Rumble Cleanup, factory');
   await toolbar.getByRole('button', { name: 'Next preset' }).click();
-  await expect(preset).toHaveAccessibleName('Preset menu: Init');
+  await expect(preset).toHaveAccessibleName('Preset: Init, factory');
   await preset.click();
   await page.getByRole('menuitem', { name: 'Vocal Presence' }).click();
-  await expect(preset).toHaveAccessibleName('Preset menu: Vocal Presence');
+  await expect(preset).toHaveAccessibleName('Preset: Vocal Presence, factory');
   await expect(marker(page, 'Band 1, Low cut')).toBeVisible();
   const add = page.getByRole('button', { name: 'Add band' });
   await add.click();
-  await expect(preset).toHaveAccessibleName('Preset menu: Vocal Presence, modified');
+  await expect(preset).toHaveAccessibleName('Preset: Vocal Presence, factory, modified');
   await add.press('Control+z');
-  await expect(preset).toHaveAccessibleName('Preset menu: Vocal Presence');
+  await expect(preset).toHaveAccessibleName('Preset: Vocal Presence, factory');
   await toolbar.getByRole('button', { name: 'Redo', exact: true }).click();
-  await expect(preset).toHaveAccessibleName('Preset menu: Vocal Presence, modified');
+  await expect(preset).toHaveAccessibleName('Preset: Vocal Presence, factory, modified');
 });
 
 test('B starts from defaults, keeps its edits independently, and can be copied to A', async ({
