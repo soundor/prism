@@ -52,7 +52,7 @@ import {
   trackModifiers,
 } from './pointer';
 import { formatDegrees, phaseTicks } from './phase';
-import { PlotFrame, SpectrogramLayer, type Frame } from './spectrogram';
+import { SpectrogramLayer } from './spectrogram';
 
 /**
  * The plot starts this far below the graph's top edge, leaving room for the
@@ -66,8 +66,8 @@ const PRE_TRACE = { color: '#747986', strokeWidth: 1 };
 const POST_TRACE = { color: '#B3A5D8', strokeWidth: 1.5 };
 const PEAK_DASH = [1, 3];
 const POST_FILL = 0.18;
-// Plot.Band renders its fill at a quarter of the supplied series opacity.
-const POST_BAND_OPACITY = POST_FILL / 0.25;
+/** The fill between 0 dB and the combined curve. */
+const RESPONSE_FILL = 0.0125;
 /** The combined magnitude, kept as a ghost behind the phase curve. */
 const MAGNITUDE_GHOST = { opacity: 0.22, strokeWidth: 1, dash: [2, 3] };
 const KEYBOARD_HEIGHT = 22;
@@ -95,7 +95,6 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
   const peakHold = useStateValue(state.analyzerPeakHold);
   const phase = useStateValue(state.displayMode) === 'phase';
   const keyboard = useStateValue(state.showKeyboard);
-  const [frame, setFrame] = useState<Frame | null>(null);
   const [curves] = useState(createCurves);
 
   const soloBand = useStateValue(state.soloBand);
@@ -117,7 +116,6 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
     sameItems,
   );
   const selectionProps = usePlotSelection(visible, limit);
-  const layerFrame = useMemo(() => frame && { ...frame, top: frame.top + PLOT_OFFSET }, [frame]);
   useEffect(
     () => () => {
       hoveredStore.set(null);
@@ -144,13 +142,6 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
         ...ring(theme, focusRing),
       }}
     >
-      {spectrogram && layerFrame && (
-        <SpectrogramLayer
-          source={analyzer.spectrogram}
-          frame={layerFrame}
-          floor={floorDecibels[floor]}
-        />
-      )}
       <View
         style={PLOT_POSITION}
         onPointerMoveCapture={trackPointer}
@@ -162,7 +153,6 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
           height={GRAPH_HEIGHT - PLOT_OFFSET}
           safeZone={SAFE_ZONE}
           accessibilityLabel="Equalizer response and bands"
-          // Clear, so that the spectrogram shows through from under it.
           styles={PLOT_STYLES}
           selection={selectionProps}
           onBackgroundDoubleClick={addBandAt}
@@ -196,21 +186,20 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
             hidden={!analyzerAxis}
           />
           <Plot.Grid yAxis={phase ? 'phase' : undefined} />
-          <PlotFrame onChange={setFrame} />
+          {spectrogram && (
+            <SpectrogramLayer source={analyzer.spectrogram} floor={floorDecibels[floor]} />
+          )}
           {showPre && (
             <Plot.Line source={analyzer.pre} yAxis="analyzer" {...PRE_TRACE} hideInReadout />
           )}
           {showPost && (
-            <>
-              <Plot.Band
-                source={analyzer.postFill}
-                yAxis="analyzer"
-                color={POST_TRACE.color}
-                opacity={POST_BAND_OPACITY}
-                hideInReadout
-              />
-              <Plot.Line source={analyzer.post} yAxis="analyzer" {...POST_TRACE} hideInReadout />
-            </>
+            <Plot.Area
+              source={analyzer.post}
+              yAxis="analyzer"
+              {...POST_TRACE}
+              fillOpacity={POST_FILL}
+              hideInReadout
+            />
           )}
           {showPost && peakHold && (
             <Plot.Line
@@ -254,22 +243,16 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
             </>
           )}
           {bands.length > 0 && !phase && (
-            <>
-              <Plot.Band
-                source={curves.fill}
-                color={theme.color.textInverse}
-                opacity={0.05 * fade}
-                hideInReadout
-              />
-              <Plot.Line
-                source={curves.combined}
-                color={theme.color.textInverse}
-                opacity={fade}
-                strokeWidth={2}
-                extend
-                label="Response"
-              />
-            </>
+            <Plot.Area
+              source={curves.combined}
+              baseline={0}
+              color={theme.color.textInverse}
+              opacity={fade}
+              strokeWidth={2}
+              fillOpacity={RESPONSE_FILL}
+              extend
+              label="Response"
+            />
           )}
           <DragLine />
           {keyboard && <SelectedNotes />}
@@ -297,7 +280,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
 }
 
 const PLOT_POSITION = { position: 'absolute', left: 0, top: PLOT_OFFSET } as const;
-const PLOT_STYLES = { root: { backgroundColor: 'transparent', borderRadius: 0 } };
+const PLOT_STYLES = { root: { borderRadius: 0 } };
 const FREQUENCY_DOMAIN: [number, number] = [FREQUENCY_MIN, FREQUENCY_MAX];
 const PHASE_DOMAIN: [number, number] = [-180, 180];
 const DASHED = [3, 3];

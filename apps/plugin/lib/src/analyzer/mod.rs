@@ -6,17 +6,19 @@
 //! FFT. Every hop, the latest stretch of each is windowed and transformed.
 //! For the spectrum, each of the graph's grid points reads the bins around
 //! it (`grid`), and its power is averaged over time at the speed the
-//! settings ask for. For the spectrogram, the post frame is read as it is
-//! at equally spaced bins, at the FFT's own resolution. A full-scale sine
-//! reads 0 dBFS.
+//! settings ask for, then smoothed across frequency, tilted and held at its
+//! peaks (`shape`). For the spectrogram, the post frame is read as it is at
+//! the columns the editor draws, and tilted. A full-scale sine reads 0 dBFS.
 //!
-//! What the editor does for display (octave smoothing, tilt, the floor,
-//! peak hold, freezing) it does itself.
+//! What is published is what the editor draws: it only chooses the floor,
+//! and freezes the picture.
 //!
 //! - `window`: the windows a frame is shaped with.
 //! - `grid`: the frequencies published at, and where each reads the bins.
+//! - `shape`: smoothing across frequency, tilt and peak hold.
 
 mod grid;
+mod shape;
 mod window;
 
 use std::sync::Arc;
@@ -25,7 +27,8 @@ use rustfft::num_complex::Complex;
 use rustfft::{Fft, FftPlanner};
 
 use grid::Reading;
-pub use grid::{GRID_POINTS, SPECTROGRAM_BINS};
+pub use grid::{GRID_POINTS, SPECTROGRAM_COLUMNS};
+use shape::Peaks;
 pub use window::Window;
 
 /// The FFT sizes the settings offer, by option index of `AnalyzerFftSize`.
@@ -36,15 +39,21 @@ pub const MAX_SIZE: usize = 16384;
 const FRAMES_PER_SECOND: f64 = 60.0;
 /// The time constants, in seconds, of the slow, medium and fast speeds.
 const SPEEDS: [f64; 3] = [0.26, 0.093, 0.036];
+/// How many grid points on each side are averaged, by option index of
+/// `AnalyzerSmoothing`: the grid's 320 points span 11.6 octaves.
+const SMOOTHING: [usize; 4] = [0, 1, 2, 5];
 /// The level of silence, in dBFS: below anything the editor draws.
 pub const SILENCE: f32 = -120.0;
-/// Values in a published spectrum: the pre spectrum, then the post one.
-pub const SPECTRUM_LENGTH: usize = 2 * GRID_POINTS;
+/// Values in a published spectrum: the pre spectrum, the post one, then the
+/// post one's held peaks.
+pub const SPECTRUM_LENGTH: usize = 3 * GRID_POINTS;
 
-/// In the `analyzer` resource's last value: measure the spectrum.
+/// In the `analyzer` resource's flags: measure the spectrum.
 pub const SPECTRUM: u32 = 1;
-/// In the `analyzer` resource's last value: measure the spectrogram.
+/// In the `analyzer` resource's flags: measure the spectrogram.
 pub const SPECTROGRAM: u32 = 2;
+/// In the `analyzer` resource's flags: hold the post spectrum's peaks.
+pub const PEAK_HOLD: u32 = 4;
 
 /// What the editor asks for, as the controller hands it over.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,22 +62,33 @@ pub struct Settings {
     pub window: Window,
     /// The time constant of the spectrum's averaging, in seconds.
     pub speed: f64,
+    /// Grid points on each side averaged, across frequency.
+    pub smoothing: usize,
+    /// In dB per octave around 1 kHz.
+    pub tilt: f32,
+    pub peak_hold: bool,
     pub spectrum: bool,
     pub spectrogram: bool,
 }
 
 impl Settings {
     /// The settings in the `analyzer` resource: the option indices of FFT
-    /// size, window and speed, then [`SPECTRUM`] and [`SPECTROGRAM`] as
-    /// flags; `None` while there is nothing to measure.
+    /// size, window, speed and smoothing, the tilt as an `f32`'s bits, then
+    /// [`SPECTRUM`], [`SPECTROGRAM`] and [`PEAK_HOLD`] as flags; `None` while
+    /// there is nothing to measure.
     pub fn decode(resource: Option<&[u32]>) -> Option<Self> {
-        let &[size, window, speed, flags] = resource? else {
+        let &[size, window, speed, smoothing, tilt, flags] = resource? else {
             return None;
         };
         (flags & (SPECTRUM | SPECTROGRAM) != 0).then(|| Self {
             size: SIZES[(size as usize).min(SIZES.len() - 1)],
             window: Window::from_index(window),
             speed: SPEEDS[(speed as usize).min(SPEEDS.len() - 1)],
+            smoothing: SMOOTHING[(smoothing as usize).min(SMOOTHING.len() - 1)],
+            tilt: Some(f32::from_bits(tilt))
+                .filter(|tilt| tilt.is_finite())
+                .unwrap_or(0.0),
+            peak_hold: flags & PEAK_HOLD != 0,
             spectrum: flags & SPECTRUM != 0,
             spectrogram: flags & SPECTROGRAM != 0,
         })
@@ -103,10 +123,17 @@ pub struct Analyzer {
     /// The pre and post power at each grid point, averaged.
     levels: [[f64; GRID_POINTS]; 2],
     /// How far an average moves toward a new frame.
-    smoothing: f64,
-    spectrogram_readings: Vec<Reading>,
-    /// The latest post frame at the spectrogram's bins, in dBFS.
-    spectrogram: Vec<f32>,
+    approach: f64,
+    /// Each grid point's octaves from 1 kHz, for the tilt.
+    octaves: [f32; GRID_POINTS],
+    /// The pre and post spectra as drawn, in dBFS.
+    shaped: [[f32; GRID_POINTS]; 2],
+    peaks: Peaks,
+    spectrogram_readings: [Reading; SPECTROGRAM_COLUMNS],
+    /// Each spectrogram column's octaves from 1 kHz.
+    column_octaves: [f32; SPECTROGRAM_COLUMNS],
+    /// The latest post frame at the spectrogram's columns, tilted, in dBFS.
+    spectrogram: [f32; SPECTROGRAM_COLUMNS],
 }
 
 impl Analyzer {
@@ -134,9 +161,13 @@ impl Analyzer {
             settings: None,
             readings: [Reading::Beyond; GRID_POINTS],
             levels: [[0.0; GRID_POINTS]; 2],
-            smoothing: 1.0,
-            spectrogram_readings: vec![Reading::Beyond; SPECTROGRAM_BINS],
-            spectrogram: vec![SILENCE; SPECTROGRAM_BINS],
+            approach: 1.0,
+            octaves: std::array::from_fn(|i| shape::octaves(grid::frequency(i))),
+            shaped: [[SILENCE; GRID_POINTS]; 2],
+            peaks: Peaks::new(),
+            spectrogram_readings: [Reading::Beyond; SPECTROGRAM_COLUMNS],
+            column_octaves: std::array::from_fn(|i| shape::octaves(grid::column_frequency(i))),
+            spectrogram: [SILENCE; SPECTROGRAM_COLUMNS],
         }
     }
 
@@ -144,6 +175,8 @@ impl Analyzer {
     pub fn reset(&mut self) {
         self.rings.iter_mut().for_each(|ring| ring.fill(0.0));
         self.levels = [[0.0; GRID_POINTS]; 2];
+        self.shaped = [[SILENCE; GRID_POINTS]; 2];
+        self.peaks = Peaks::new();
         self.spectrogram.fill(SILENCE);
         self.since = 0;
     }
@@ -163,13 +196,14 @@ impl Analyzer {
                 grid::readings(
                     size,
                     rate,
-                    grid::bin_frequency,
+                    grid::column_frequency,
                     &mut self.spectrogram_readings,
                 );
             }
             if old.is_none_or(|old| !old.spectrum) {
                 // Start from what is heard now, rather than rising from silence.
-                self.smoothing = 1.0;
+                self.approach = 1.0;
+                self.peaks = Peaks::new();
             }
         }
         self.settings = settings;
@@ -202,18 +236,19 @@ impl Analyzer {
             return Measured::default();
         };
         if settings.spectrum {
-            let target =
-                1.0 - (-((hops * self.hop) as f64) / (settings.speed * self.sample_rate)).exp();
-            let amount = std::mem::replace(&mut self.smoothing, target);
+            let elapsed = (hops * self.hop) as f64 / self.sample_rate;
+            let target = 1.0 - (-elapsed / settings.speed).exp();
+            let amount = std::mem::replace(&mut self.approach, target);
             self.transform(0, settings.size);
             self.average(0, amount);
             self.transform(1, settings.size);
             self.average(1, amount);
+            self.shape(&settings, elapsed as f32);
         } else {
             self.transform(1, settings.size);
         }
         if settings.spectrogram {
-            self.read_spectrogram();
+            self.read_spectrogram(settings.tilt);
         }
         Measured {
             spectrum: settings.spectrum,
@@ -264,23 +299,41 @@ impl Analyzer {
         }
     }
 
-    /// The frame, of the post signal, at the spectrogram's bins.
-    fn read_spectrogram(&mut self) {
-        for i in 0..SPECTROGRAM_BINS {
-            self.spectrogram[i] = decibels(self.read(self.spectrogram_readings[i]));
+    /// The averages as they are drawn, and the peaks, `elapsed` seconds on.
+    fn shape(&mut self, settings: &Settings, elapsed: f32) {
+        for (levels, shaped) in self.levels.iter().zip(&mut self.shaped) {
+            let decibels = levels.map(decibels);
+            shape::shape(
+                &decibels,
+                &self.octaves,
+                settings.smoothing,
+                settings.tilt,
+                shaped,
+            );
+        }
+        self.peaks
+            .follow(&self.shaped[1], settings.peak_hold, elapsed);
+    }
+
+    /// The frame, of the post signal, at the spectrogram's columns.
+    fn read_spectrogram(&mut self, tilt: f32) {
+        for i in 0..SPECTROGRAM_COLUMNS {
+            let level = decibels(self.read(self.spectrogram_readings[i]));
+            self.spectrogram[i] = shape::tilted(level, tilt, self.column_octaves[i]);
         }
     }
 
-    /// The latest spectra, in dBFS: the pre one, then the post one, into
-    /// the first [`SPECTRUM_LENGTH`] values of `into`.
+    /// The latest spectra as drawn, in dBFS: the pre one, the post one, then
+    /// its peaks, into the first [`SPECTRUM_LENGTH`] values of `into`.
     pub fn spectrum(&self, into: &mut [f32]) {
-        for (value, &level) in into.iter_mut().zip(self.levels.iter().flatten()) {
-            *value = decibels(level);
+        let values = self.shaped.iter().flatten().chain(self.peaks.levels());
+        for (into, &value) in into.iter_mut().zip(values) {
+            *into = value;
         }
     }
 
     /// The latest spectrogram frame: the post signal at
-    /// [`SPECTROGRAM_BINS`] equally spaced frequencies, in dBFS.
+    /// [`SPECTROGRAM_COLUMNS`] log-spaced frequencies, tilted, in dBFS.
     pub fn spectrogram(&self) -> &[f32] {
         &self.spectrogram
     }

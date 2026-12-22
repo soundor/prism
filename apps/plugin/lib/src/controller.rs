@@ -30,10 +30,15 @@ impl NativeMethods for PluginController {
         if state.show_spectrogram.get() {
             shown |= analyzer::SPECTROGRAM;
         }
+        if shown != 0 && state.analyzer_peak_hold.get() {
+            shown |= analyzer::PEAK_HOLD;
+        }
         let settings = [
             state.analyzer_fft_size.get() as u32,
             state.analyzer_window.get() as u32,
             state.analyzer_speed.get() as u32,
+            state.analyzer_smoothing.get() as u32,
+            state.analyzer_tilt.get().to_bits(),
             if enabled { shown } else { 0 },
         ];
         ctx.processor

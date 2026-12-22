@@ -253,8 +253,9 @@ export default defineSoundorConfig({
       analyze: { args: { enabled: 'boolean' } },
     },
     resources: {
-      // FFT size, window and speed (their option indices), then what to
-      // measure: 1 the spectrum, 2 the spectrogram, 3 both, 0 nothing.
+      // FFT size, window, speed and smoothing (their option indices), the
+      // tilt (a float32's bits), then flags: 1 measure the spectrum, 2 the
+      // spectrogram, 4 hold peaks; 0 measures nothing.
       // Empty until the editor first asks.
       analyzer: { type: 'buffer<uint32>' },
     },
@@ -263,12 +264,12 @@ export default defineSoundorConfig({
       // The output's peak level per channel (left, right), in dBFS, held
       // over the last 50 ms so that a frame of the editor misses none.
       outputLevels: { type: 'buffer<float32>', maxLength: 2 },
-      // The spectrum before and after the EQ, in dBFS at each of the graph's
-      // 320 grid frequencies: the pre spectrum, then the post one.
-      spectrum: { type: 'buffer<float32>', maxLength: 640 },
-      // The latest spectrum after the EQ at 4096 equally spaced frequencies
-      // across the graph's range, in dBFS, at the FFT's own resolution.
-      spectrogram: { type: 'buffer<float32>', maxLength: 4096 },
+      // The spectrum as it is drawn, in dBFS at each of the graph's 320 grid
+      // frequencies: before the EQ, after it, then the latter's held peaks.
+      spectrum: { type: 'buffer<float32>', maxLength: 960 },
+      // The latest spectrum after the EQ at the spectrogram's 192 columns,
+      // log-spaced across the graph's range, tilted, in dBFS.
+      spectrogram: { type: 'buffer<float32>', maxLength: 192 },
     },
   },
   presets: factoryPresets.map(({ id, name, bands }) => ({

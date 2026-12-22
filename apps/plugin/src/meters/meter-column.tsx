@@ -1,4 +1,9 @@
-import { LevelMeter, ValueField } from '@soundor/components';
+import {
+  LevelMeter,
+  ValueField,
+  type LevelMeterSourceLevels,
+  type PlotSource,
+} from '@soundor/components';
 import { darkTheme, textStyle, ThemeProvider, useTheme } from '@soundor/components/theme';
 import { Text, View, useNativeStream } from '@soundor/react';
 import { streams } from 'soundor:native';
@@ -56,17 +61,25 @@ const METER_THEMES = {
 };
 const clipResetLabel = (channel: string | undefined) => `Output clip, ${channel}`;
 
-/** The output's level, as the processor measures it: left and right, in dBFS. */
+/**
+ * The output's level, as the processor measures it: left and right, in dBFS.
+ * The meter draws it as it comes, with no render.
+ */
+const outputLevels: PlotSource<LevelMeterSourceLevels> = {
+  get() {
+    const levels = streams.outputLevels.get();
+    // Two channels from the start, before anything is measured.
+    return levels?.length === 2 ? [levels[0], levels[1]] : NO_LEVELS;
+  },
+  subscribe: (listener) => streams.outputLevels.subscribe(() => listener()),
+};
+
 function StereoMeter() {
-  const theme = useTheme();
-  const levels = useNativeStream(streams.outputLevels);
-  const value = levels && levels.length === 2 ? [levels[0]!, levels[1]!] : undefined;
-  const peak = value ? Math.max(-60, ...value) : -60;
   return (
     <View style={{ alignItems: 'center', gap: 9 }}>
       <ThemeProvider theme={METER_THEMES[useThemeName()]}>
         <LevelMeter
-          value={value ?? NO_LEVELS}
+          source={outputLevels}
           label="Output level"
           channelLabels={CHANNEL_LABELS}
           clipResetLabel={clipResetLabel}
@@ -79,17 +92,27 @@ function StereoMeter() {
           size="md"
         />
       </ThemeProvider>
-      <Text
-        accessible={false}
-        style={textStyle(
-          theme,
-          'technical',
-          peak >= 0 ? theme.color.danger : theme.color.textSecondary,
-        )}
-      >
-        {peak >= 0 ? '+' : '−'}
-        {Math.abs(peak).toFixed(1)}
-      </Text>
+      <PeakText />
     </View>
+  );
+}
+
+/** The louder channel's level, in figures. */
+function PeakText() {
+  const theme = useTheme();
+  const levels = useNativeStream(streams.outputLevels);
+  const peak = levels?.length === 2 ? Math.max(-60, ...levels) : -60;
+  return (
+    <Text
+      accessible={false}
+      style={textStyle(
+        theme,
+        'technical',
+        peak >= 0 ? theme.color.danger : theme.color.textSecondary,
+      )}
+    >
+      {peak >= 0 ? '+' : '−'}
+      {Math.abs(peak).toFixed(1)}
+    </Text>
   );
 }

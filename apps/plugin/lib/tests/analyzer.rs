@@ -1,7 +1,7 @@
 //! The analyzer as the editor drives it: the controller hands the processor
 //! the settings in state, and the processor publishes spectra.
 
-use prism::analyzer::{GRID_POINTS, SILENCE, SPECTROGRAM_BINS};
+use prism::analyzer::{GRID_POINTS, SILENCE, SPECTROGRAM_COLUMNS};
 use prism::{PluginController, PluginProcessor};
 use soundor::NativeMethods;
 use soundor::testing::{CountingAllocator, TestController, TestProcessor};
@@ -34,10 +34,12 @@ fn processor(parameters: &[(&str, f64)]) -> TestProcessor<PluginProcessor> {
     builder.build()
 }
 
-/// The editor opening with `state` (field, JSON value) set.
+/// The editor opening with `state` (field, JSON value) set, and, unless it
+/// says otherwise, the spectrum neither smoothed nor tilted.
 fn open(processor: &TestProcessor<PluginProcessor>, state: &[(&str, &str)]) {
     let controller = TestController::<PluginController>::for_processor(processor);
-    for (field, json) in state {
+    let plain = [("analyzerSmoothing", "\"off\""), ("analyzerTilt", "0")];
+    for (field, json) in plain.iter().chain(state) {
         controller.host().set_state_json(field, json);
     }
     controller.task(|ctx| PluginController::analyze(ctx, true));
@@ -49,6 +51,8 @@ fn spectra(processor: &mut TestProcessor<PluginProcessor>, input: &[f32]) -> (Ve
     let mut spectrum = processor
         .stream_buffer::<f32>("spectrum")
         .expect("a spectrum");
+    assert_eq!(spectrum.len(), 3 * GRID_POINTS);
+    spectrum.truncate(2 * GRID_POINTS);
     let post = spectrum.split_off(GRID_POINTS);
     (spectrum, post)
 }
@@ -123,9 +127,52 @@ fn nothing_is_analyzed_with_the_analyzer_off() {
     assert!(processor.stream_buffer::<f32>("spectrum").is_none());
 }
 
-/// The spectrogram bin nearest `frequency`.
-fn bin(frequency: f64) -> usize {
-    ((frequency - 10.0) / (30_000.0 - 10.0) * (SPECTROGRAM_BINS - 1) as f64).round() as usize
+/// The spectrogram column nearest `frequency`.
+fn column(frequency: f64) -> usize {
+    let position = (frequency / 10.0).ln() / 3000f64.ln() * (SPECTROGRAM_COLUMNS - 1) as f64;
+    position.round() as usize
+}
+
+#[test]
+fn the_spectrum_is_smoothed_and_tilted_as_the_settings_ask() {
+    let input = sine(4000.0, 0.5, 24_000);
+    let at = point(4000.0);
+    let mut plain = processor(&[]);
+    open(&plain, &[]);
+    let (_, plain) = spectra(&mut plain, &input);
+
+    let mut tilted = processor(&[]);
+    open(&tilted, &[("analyzerTilt", "4.5")]);
+    let (_, tilted) = spectra(&mut tilted, &input);
+    // Two octaves over 1 kHz.
+    let gained = tilted[at] - plain[at];
+    assert!((gained - 9.0).abs() < 0.1, "{gained}");
+
+    let mut smoothed = processor(&[]);
+    open(&smoothed, &[("analyzerSmoothing", "\"oct3\"")]);
+    let (_, smoothed) = spectra(&mut smoothed, &input);
+    let mean = plain[at - 5..=at + 5].iter().sum::<f32>() / 11.0;
+    assert!((smoothed[at] - mean).abs() < 1e-3, "{}", smoothed[at]);
+}
+
+#[test]
+fn held_peaks_outlast_the_sound() {
+    for (hold, held) in [("true", true), ("false", false)] {
+        let mut processor = processor(&[]);
+        open(
+            &processor,
+            &[("analyzerPeakHold", hold), ("analyzerSpeed", "\"fast\"")],
+        );
+        let tone = sine(1000.0, 0.5, 24_000);
+        processor.process(&[&tone, &tone]);
+        let quiet = vec![0.0; 48_000];
+        processor.process(&[&quiet, &quiet]);
+        let spectrum = processor.stream_buffer::<f32>("spectrum").unwrap();
+        let at = point(1000.0);
+        let (post, peak) = (spectrum[GRID_POINTS + at], spectrum[2 * GRID_POINTS + at]);
+        assert!(post < -60.0, "{post}");
+        assert_eq!(peak > -9.0, held, "{peak}");
+    }
 }
 
 #[test]
@@ -141,40 +188,37 @@ fn the_spectrogram_alone_is_measured_with_the_analyzer_off() {
     let frame = processor
         .stream_buffer::<f32>("spectrogram")
         .expect("a frame");
-    assert_eq!(frame.len(), SPECTROGRAM_BINS);
-    let at = bin(1000.0);
-    let level = frame[at - 1..=at + 1]
-        .iter()
-        .copied()
-        .fold(SILENCE, f32::max);
+    assert_eq!(frame.len(), SPECTROGRAM_COLUMNS);
+    let level = frame[column(1000.0)];
     assert!(level > -8.0, "{level}");
-    assert!(frame[bin(5000.0)] < -60.0, "{}", frame[bin(5000.0)]);
+    let far = frame[column(5000.0)];
+    assert!(far < -60.0, "{far}");
 }
 
 #[test]
-fn the_spectrogram_has_the_ffts_resolution() {
-    let mut processor = processor(&[]);
-    open(
-        &processor,
-        &[
-            ("showSpectrogram", "true"),
-            ("analyzerFftSize", "\"fft16384\""),
-        ],
-    );
-    // Two tones 30 Hz apart, at 5 kHz: one grid point of the spectrum
-    // spans 125 Hz there, but a 16k FFT's bins are 2.9 Hz apart.
-    let input: Vec<f32> = sine(5000.0, 0.25, 24_000)
-        .iter()
-        .zip(sine(5030.0, 0.25, 24_000))
-        .map(|(a, b)| a + b)
-        .collect();
-    processor.process(&[&input, &input]);
-    let frame = processor.stream_buffer::<f32>("spectrogram").unwrap();
-    let (low, middle, high) = (frame[bin(5000.0)], frame[bin(5015.0)], frame[bin(5030.0)]);
-    assert!(
-        middle < low - 10.0 && middle < high - 10.0,
-        "{low} {middle} {high}"
-    );
+fn the_spectrogram_shows_a_tone_wherever_it_falls_in_a_column() {
+    // At 10 kHz a column spans some 430 Hz, about 150 bins of a 16k FFT.
+    for frequency in [10_000.0, 10_100.0, 10_200.0, 10_300.0, 10_400.0] {
+        let mut processor = processor(&[]);
+        open(
+            &processor,
+            &[
+                ("showSpectrogram", "true"),
+                ("analyzerFftSize", "\"fft16384\""),
+                ("analyzerTilt", "3"),
+            ],
+        );
+        let input = sine(frequency, 0.5, 24_000);
+        processor.process(&[&input, &input]);
+        let frame = processor.stream_buffer::<f32>("spectrogram").unwrap();
+        // -6 dBFS and the tilt, less at most a Hann window's scalloping loss.
+        let expected = -6.0 + 3.0 * (frequency / 1000.0).log2() as f32;
+        let level = frame[column(frequency)];
+        assert!(
+            (expected - 1.6..expected + 0.3).contains(&level),
+            "{frequency}: {level}, not {expected}"
+        );
+    }
 }
 
 #[test]

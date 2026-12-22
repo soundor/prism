@@ -1,4 +1,4 @@
-import type { PlotBandSamples, PlotSamples, PlotSource } from '@soundor/components';
+import type { PlotSamples, PlotSource } from '@soundor/components';
 
 import type { Band } from '../bands/catalog';
 import { getBands, bandsSource } from '../bands/use-bands';
@@ -30,7 +30,6 @@ export function createCurves() {
   /** Something draws the phase: compute it with each band's response. */
   let phaseReaders = 0;
   let combined: PlotSamples = { points: zeroPoints };
-  let fill: PlotBandSamples = { lower: zeroPoints, upper: zeroPoints };
   let phase: PlotSamples | null = null;
 
   /** Brings the curves up to date with the bands, and computes the phase if it is wanted. */
@@ -50,9 +49,7 @@ export function createCurves() {
       if (!now.some((band) => band.slot === slot)) entries.delete(slot);
     const on = now.filter((band) => band.enabled).map((band) => entries.get(band.slot)!.response);
     const sum = combine(on);
-    const points = toPoints(sum.decibels);
-    combined = { points };
-    fill = { lower: zeroPoints, upper: points };
+    combined = { points: toPoints(sum.decibels) };
     phase = withPhase ? { points: phasePoints(sum.phase) } : null;
   }
 
@@ -88,14 +85,6 @@ export function createCurves() {
       },
       subscribe,
     } satisfies PlotSource<PlotSamples>,
-    /** The area between 0 dB and the combined curve. */
-    fill: {
-      get() {
-        refresh();
-        return fill;
-      },
-      subscribe,
-    } satisfies PlotSource<PlotBandSamples>,
     /** The combined phase in degrees, wrapped to ±180°. */
     phase: {
       get() {

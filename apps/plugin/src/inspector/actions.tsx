@@ -1,15 +1,10 @@
 import { Button, Tooltip } from '@soundor/components';
-import { controlHeight, ring, useTheme } from '@soundor/components/theme';
-import { Pressable, useStateValue } from '@soundor/react';
-import {
-  Headphones,
-  Power,
-  Trash,
-  type IconComponent,
-  type StrokeIconProps,
-} from '@soundor/icons/lucide';
+import { useTheme } from '@soundor/components/theme';
+import { useStateValue } from '@soundor/react';
+import { Headphones, Power, Trash } from '@soundor/icons/lucide';
 import { state } from 'soundor:state';
 
+import { IconToggle } from '../app/icon-toggle';
 import { getSelection } from '../bands/selection';
 import { deleteBands, setBandsField, toggleSolo } from '../bands/edit';
 
@@ -95,69 +90,3 @@ export function Actions({
 const DELETE_STYLES = {
   root: { width: 30, paddingHorizontal: 0, justifyContent: 'center' },
 } as const;
-
-/**
- * An icon button that stays pressed: filled, with the icon in `color`,
- * while on. The components' Toggle shows a text label only, and a Button
- * cannot say it is pressed.
- */
-function IconToggle({
-  icon: Icon,
-  label,
-  tip,
-  checked,
-  disabled = false,
-  color,
-  onPress,
-}: {
-  icon: IconComponent<StrokeIconProps>;
-  label: string;
-  tip: string;
-  checked: boolean | 'mixed';
-  disabled?: boolean;
-  color: string;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const on = checked === true;
-  const foreground = disabled
-    ? theme.color.textDisabled
-    : on
-      ? color
-      : checked === 'mixed'
-        ? theme.color.text
-        : theme.color.textSecondary;
-  return (
-    <Tooltip content={tip}>
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="togglebutton"
-        accessibilityState={{ checked, disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        style={({ hovered, pressed, focusVisible }) => ({
-          width: 30,
-          height: controlHeight(theme, 'md'),
-          borderRadius: theme.radius.radiusMd,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: theme.size.borderHairline,
-          borderColor: on
-            ? color
-            : checked === 'mixed' || (hovered && !disabled)
-              ? theme.color.borderStrong
-              : theme.color.border,
-          backgroundColor: on
-            ? theme.color.selected
-            : pressed && !disabled
-              ? theme.color.surface
-              : theme.color.surfaceElevated,
-          cursor: disabled ? 'default' : 'pointer',
-          ...ring(theme, focusVisible),
-        })}
-      >
-        <Icon size={14} color={foreground} strokeWidth={1.75} />
-      </Pressable>
-    </Tooltip>
-  );
-}

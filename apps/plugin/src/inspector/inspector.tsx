@@ -1,4 +1,4 @@
-import { SegmentedControl, Select, type SelectOption } from '@soundor/components';
+import { EmptyState, SegmentedControl, Select, type SelectOption } from '@soundor/components';
 import { textStyle, ThemeProvider, useTheme } from '@soundor/components/theme';
 import { MousePointer2 } from '@soundor/icons/lucide';
 import { Text, View } from '@soundor/react';
@@ -77,28 +77,18 @@ export function Inspector() {
 const isEmpty = (bands: readonly Band[]) => bands.length === 0;
 
 function NothingSelected() {
-  const theme = useTheme();
   const empty = useSelector(bandsSource, isEmpty);
   return (
-    <View
-      style={{
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 14,
-      }}
-    >
-      <MousePointer2 size={16} color={theme.color.textMuted} strokeWidth={1.6} />
-      <Text style={textStyle(theme, 'title', theme.color.text)}>
-        {empty ? 'Add a band to start' : 'Select a band to edit it'}
-      </Text>
-      <Text style={textStyle(theme, 'caption', theme.color.textSecondary)}>
-        {empty
+    <EmptyState
+      orientation="horizontal"
+      icon={MousePointer2}
+      title={empty ? 'Add a band to start' : 'Select a band to edit it'}
+      description={
+        empty
           ? 'Double-click anywhere on the graph, or press Add'
-          : 'Click a marker or a chip above · Shift-click or drag on the graph to select several'}
-      </Text>
-    </View>
+          : 'Click a marker or a chip above · Shift-click or drag on the graph to select several'
+      }
+    />
   );
 }
 
