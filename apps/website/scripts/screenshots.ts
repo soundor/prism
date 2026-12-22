@@ -89,12 +89,12 @@ const shots: Shot[] = [
     title: 'Factory presets',
     alt: 'The preset menu open over the graph, listing the factory presets.',
     setup: async (page) => {
-      await page.getByRole('button', { name: /^Preset menu/ }).click();
+      await page.getByRole('button', { name: /^Preset:/ }).click();
       await page.waitForTimeout(300);
     },
     detail: async (page, editor) => {
-      const menu = await page.getByRole('menu', { name: 'Factory presets' }).boundingBox();
-      const button = await page.getByRole('button', { name: /^Preset menu/ }).boundingBox();
+      const menu = await page.getByRole('menu', { name: 'Presets', exact: true }).boundingBox();
+      const button = await page.getByRole('button', { name: /^Preset:/ }).boundingBox();
       const top = Math.min(menu!.y, button!.y) - 12;
       const height = Math.max(menu!.y + menu!.height, button!.y + button!.height) + 12 - top;
       return around(
