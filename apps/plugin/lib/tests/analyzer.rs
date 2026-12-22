@@ -232,6 +232,37 @@ fn the_spectrogram_is_not_measured_while_hidden() {
 }
 
 #[test]
+fn the_spectrogram_holds_still_once_the_host_stops_and_the_sound_has_ended() {
+    let mut processor = processor(&[]);
+    open(&processor, &[("showSpectrogram", "true")]);
+    let tone = sine(1000.0, 0.5, 4800);
+    // Less than the FFT's window, so that each new frame would differ.
+    let silence = vec![0.0; 1600];
+    let mut play = |playing: bool, input: &[f32]| {
+        processor.transport_mut().playing = playing;
+        processor.process(&[input, input]);
+        processor
+            .stream_buffer::<f32>("spectrogram")
+            .expect("a frame")
+    };
+
+    // Silence within a playing song is part of its history.
+    let sounding = play(true, &tone);
+    let paused = play(true, &silence);
+    assert_ne!(paused, sounding);
+
+    // Stopped, what is still heard is drawn: live input, or a tail.
+    let live = play(false, &tone);
+    assert_ne!(live, paused);
+    // The first silent frame may still hold the end of the tone.
+    let ended = play(false, &silence);
+    assert_eq!(play(false, &silence), ended);
+
+    // It moves again with the host.
+    assert_ne!(play(true, &silence), ended);
+}
+
+#[test]
 fn closing_the_editor_stops_the_analyzer() {
     let mut processor = processor(&[]);
     let controller = TestController::<PluginController>::for_processor(&processor);
