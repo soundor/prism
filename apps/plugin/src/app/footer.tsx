@@ -1,19 +1,13 @@
-import { SegmentedControl, Tooltip } from '@soundor/components';
-import { ring, textStyle, useTheme } from '@soundor/components/theme';
-import {
-  ChartColumnBig,
-  Pause,
-  Piano,
-  Play,
-  type IconComponent,
-  type StrokeIconProps,
-} from '@soundor/icons/lucide';
-import { Pressable, Text, useStateValue, View } from '@soundor/react';
+import { Divider, SegmentedControl } from '@soundor/components';
+import { textStyle, useTheme } from '@soundor/components/theme';
+import { ChartColumnBig, Pause, Piano, Play } from '@soundor/icons/lucide';
+import { Text, useStateValue, View } from '@soundor/react';
 import { useState } from 'react';
 import { state, type AnalyzerMode, type DisplayMode, type DisplayRange } from 'soundor:state';
 
 import { AnalyzerSettings, compactSegments } from '../analyzer/settings';
 import { rangeDecibels } from '../graph/axes';
+import { IconToggle } from './icon-toggle';
 import { FOOTER_HEIGHT, GAP } from './layout';
 import { TrackInfo } from './track-info';
 
@@ -71,7 +65,9 @@ export function Footer({ onFreeze }: { onFreeze: (value: boolean) => void }) {
         options={ANALYZER_MODES}
         onChange={(value) => state.analyzerMode.set(value)}
       />
-      <FooterToggle
+      <IconToggle
+        quiet
+        color={theme.color.selectedForeground}
         icon={frozen ? Play : Pause}
         label="Freeze spectrum"
         tip={frozen ? 'Resume the spectrum' : 'Freeze the spectrum'}
@@ -83,7 +79,7 @@ export function Footer({ onFreeze }: { onFreeze: (value: boolean) => void }) {
         }}
       />
       <AnalyzerSettings />
-      <Divider />
+      <Divider length={18} />
       <Text style={caption}>Display</Text>
       <SegmentedControl<DisplayMode>
         label="Display"
@@ -93,21 +89,25 @@ export function Footer({ onFreeze }: { onFreeze: (value: boolean) => void }) {
         options={DISPLAY_MODES}
         onChange={(value) => state.displayMode.set(value)}
       />
-      <FooterToggle
+      <IconToggle
+        quiet
+        color={theme.color.selectedForeground}
         icon={ChartColumnBig}
         label="Spectrogram"
         tip={spectrogram ? 'Hide the spectrogram' : 'Show the spectrogram'}
         checked={spectrogram}
         onPress={() => state.showSpectrogram.set(!spectrogram)}
       />
-      <FooterToggle
+      <IconToggle
+        quiet
+        color={theme.color.selectedForeground}
         icon={Piano}
         label="Pitch keyboard"
         tip={keyboard ? 'Hide the pitch keyboard' : 'Show the pitch keyboard'}
         checked={keyboard}
         onPress={() => state.showKeyboard.set(!keyboard)}
       />
-      <Divider />
+      <Divider length={18} />
       <Text style={caption}>Range</Text>
       <SegmentedControl<DisplayRange>
         label="Response display range"
@@ -119,65 +119,5 @@ export function Footer({ onFreeze }: { onFreeze: (value: boolean) => void }) {
       />
       <TrackInfo />
     </View>
-  );
-}
-
-function Divider() {
-  const theme = useTheme();
-  return (
-    <View
-      style={{ width: theme.size.borderHairline, height: 18, backgroundColor: theme.color.divider }}
-    />
-  );
-}
-
-/** An icon button that stays pressed: filled, with a light icon, while on. */
-function FooterToggle({
-  icon: Icon,
-  label,
-  tip,
-  checked,
-  disabled = false,
-  onPress,
-}: {
-  icon: IconComponent<StrokeIconProps>;
-  label: string;
-  tip: string;
-  checked: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Tooltip content={tip}>
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="togglebutton"
-        accessibilityState={{ checked, disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        style={({ hovered, focusVisible }) => ({
-          width: 28,
-          height: 24,
-          borderRadius: theme.radius.radiusMd,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: checked
-            ? theme.color.selected
-            : hovered && !disabled
-              ? theme.color.surface
-              : 'transparent',
-          opacity: disabled ? theme.opacity.opacityDisabled : 1,
-          cursor: disabled ? 'default' : 'pointer',
-          ...ring(theme, focusVisible),
-        })}
-      >
-        <Icon
-          size={14}
-          color={checked ? theme.color.selectedForeground : theme.color.textSecondary}
-          strokeWidth={1.75}
-        />
-      </Pressable>
-    </Tooltip>
   );
 }

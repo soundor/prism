@@ -1,4 +1,12 @@
-import { Button, DropdownMenu, Menu, SegmentedControl, Toggle, Tooltip } from '@soundor/components';
+import {
+  Button,
+  Divider,
+  DropdownMenu,
+  Menu,
+  SegmentedControl,
+  Toggle,
+  Tooltip,
+} from '@soundor/components';
 import { textStyle, useTheme, type ThemeName } from '@soundor/components/theme';
 import {
   ChevronDown,
@@ -12,7 +20,7 @@ import {
   type IconComponent,
   type StrokeIconProps,
 } from '@soundor/icons/lucide';
-import { Image, Text, useHistory, useParameter, useStateValue, View } from '@soundor/react';
+import { Image, Text, useHistory, useStateValue, View } from '@soundor/react';
 import { parameters } from 'soundor:parameters';
 import { presets } from 'soundor:presets';
 import { state, type CompareSide } from 'soundor:state';
@@ -69,9 +77,9 @@ export function Header() {
           style={{ width: 78, height: 30, resizeMode: 'contain', marginRight: LOGO_GAP }}
         />
         <PresetControls />
-        <Separator />
+        <Divider length={18} />
         <UndoRedo />
-        <Separator />
+        <Divider length={18} />
       </View>
       <SegmentedControl<CompareSide>
         size="sm"
@@ -147,25 +155,14 @@ function ThemeSwitch() {
 }
 
 function BypassToggle() {
-  const theme = useTheme();
-  const bypassed = useParameter(parameters.bypass);
   return (
     <Toggle
       parameter={parameters.bypass}
       label="Bypass"
       accessibilityLabel="Global bypass"
       size="sm"
-      styles={{
-        root: {
-          alignSelf: 'center',
-          ...(bypassed && {
-            backgroundColor: theme.color.selected,
-            borderColor: theme.color.warning,
-          }),
-        },
-        label: bypassed ? { color: theme.color.displayWarning } : undefined,
-        indicator: bypassed ? { backgroundColor: theme.color.displayWarning } : undefined,
-      }}
+      color={useTheme().color.displayWarning}
+      style={{ alignSelf: 'center' }}
     />
   );
 }
@@ -246,15 +243,6 @@ function PresetControls() {
       </DropdownMenu>
       <IconButton icon={ChevronRight} label="Next preset" onPress={() => step(1)} />
     </>
-  );
-}
-
-function Separator() {
-  const theme = useTheme();
-  return (
-    <View
-      style={{ width: theme.size.borderHairline, height: 18, backgroundColor: theme.color.divider }}
-    />
   );
 }
 
