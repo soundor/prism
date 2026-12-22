@@ -5,7 +5,6 @@ import { useRef, useState, type Ref } from 'react';
 import { presets, type Preset } from 'soundor:presets';
 import type { UiNode } from 'soundor:ui';
 
-import { dialogStyles } from '../dialog-styles';
 import { nameIssue } from '../names';
 import { NAME_FIELD_HEIGHT, NAME_FIELD_WIDTH } from '../save-as-dialog';
 
@@ -22,7 +21,7 @@ export function RenameDialog({
   const field = useRef<UiNode>(null);
   return (
     <Dialog open={preset !== null} onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content initialFocus={field} styles={dialogStyles}>
+      <Dialog.Content initialFocus={field}>
         {preset && <RenameForm fieldRef={field} preset={preset} onRename={onRename} />}
       </Dialog.Content>
     </Dialog>

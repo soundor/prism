@@ -7,7 +7,7 @@ strictPeerDependencies: true
 allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
-  - '@soundor/components@0.10.0'
+  - '@soundor/components@0.10.1'
   - '@soundor/config@0.23.0'
   - '@soundor/core@0.23.0'
   - '@soundor/devtools-client@0.23.0'

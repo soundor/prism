@@ -15,7 +15,6 @@ import { environment } from 'soundor:host';
 import { presets, type Preset, type PresetRef } from 'soundor:presets';
 
 import { audition, endAudition } from '../audition';
-import { dialogStyles } from '../dialog-styles';
 import { FailureDialog, type Failure } from '../failure-dialog';
 import { loadFavorites, moveFavorite, presetKey, setFavorite, useFavorites } from '../favorites';
 import {
@@ -353,7 +352,7 @@ function Confirmation({
 }) {
   return (
     <AlertDialog open={preset !== null} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialog.Content styles={dialogStyles}>
+      <AlertDialog.Content>
         <AlertDialog.Title>{`${verb} “${preset?.name}”?`}</AlertDialog.Title>
         <AlertDialog.Description>{children}</AlertDialog.Description>
         <AlertDialog.Actions>
