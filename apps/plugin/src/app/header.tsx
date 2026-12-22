@@ -1,11 +1,13 @@
 import { Button, DropdownMenu, Menu, SegmentedControl, Toggle, Tooltip } from '@soundor/components';
-import { textStyle, useTheme } from '@soundor/components/theme';
+import { textStyle, useTheme, type ThemeName } from '@soundor/components/theme';
 import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  Moon,
   Redo2,
+  Sun,
   Undo2,
   type IconComponent,
   type StrokeIconProps,
@@ -15,13 +17,21 @@ import { parameters } from 'soundor:parameters';
 import { presets } from 'soundor:presets';
 import { state, type CompareSide } from 'soundor:state';
 
+import logoOnDark from '../../../../assets/brand/svg/soundor-prism-logo-on-dark.svg';
 import logo from '../../../../assets/brand/svg/soundor-prism-logo.svg';
 import { copyCompare, otherSide, switchCompare } from '../presets/compare';
 import { loadFactoryPreset, useFactorySelection } from '../presets/factory';
 import { HEADER_HEIGHT } from './layout';
+import { setTheme, useThemeName } from './theme';
 
 const PRESET_WIDTH = 236;
 const LOGO_GAP = 64;
+/** A/B and the theme: segments of one width, as low as the buttons beside them. */
+const COMPACT_SWITCH = {
+  root: { alignSelf: 'center', padding: 2, borderRadius: 6 },
+  segment: { height: 18, minWidth: 28, paddingHorizontal: 0 },
+  label: { fontSize: 10, lineHeight: 14 },
+} as const;
 
 // Each part reads only what it shows: an undo step renders Undo and Redo, a
 // band edit at most the preset's "modified" dot.
@@ -54,7 +64,7 @@ export function Header() {
     >
       <View style={lane}>
         <Image
-          source={logo}
+          source={useThemeName() === 'dark' ? logoOnDark : logo}
           accessibilityLabel="Soundor Prism"
           style={{ width: 78, height: 30, resizeMode: 'contain', marginRight: LOGO_GAP }}
         />
@@ -66,11 +76,7 @@ export function Header() {
       <SegmentedControl<CompareSide>
         size="sm"
         label="Compare A/B"
-        styles={{
-          root: { alignSelf: 'center', padding: 2, borderRadius: theme.radius.radiusMd },
-          segment: { height: 18, minWidth: 28, paddingHorizontal: 0 },
-          label: { fontSize: 10, lineHeight: 14 },
-        }}
+        styles={COMPACT_SWITCH}
         options={SIDES}
         value={side}
         onChange={switchCompare}
@@ -79,12 +85,17 @@ export function Header() {
         <Button
           size="sm"
           accessibilityLabel={`Copy ${from} to ${to}`}
-          leading={<Copy size={12} color={theme.color.textSecondary} strokeWidth={1.75} />}
+          renderLeadingIcon={() => (
+            <Copy size={12} color={theme.color.textSecondary} strokeWidth={1.75} />
+          )}
           onPress={copyCompare}
         >
           {`${from} → ${to}`}
         </Button>
-        <BypassToggle />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.spaceMd }}>
+          <ThemeSwitch />
+          <BypassToggle />
+        </View>
       </View>
     </View>
   );
@@ -114,6 +125,24 @@ function UndoRedo() {
         onPress={history.redo}
       />
     </>
+  );
+}
+
+const THEMES = [
+  { value: 'light', label: 'Light theme', icon: Sun },
+  { value: 'dark', label: 'Dark theme', icon: Moon },
+] as const satisfies readonly { value: ThemeName; label: string; icon: unknown }[];
+
+function ThemeSwitch() {
+  return (
+    <SegmentedControl<ThemeName>
+      size="sm"
+      label="Theme"
+      styles={COMPACT_SWITCH}
+      options={THEMES}
+      value={useThemeName()}
+      onChange={setTheme}
+    />
   );
 }
 
@@ -251,7 +280,9 @@ function IconButton({
         accessibilityLabel={label}
         disabled={disabled}
         onPress={onPress}
-        leading={<Icon size={14} color={theme.color.textSecondary} strokeWidth={1.75} />}
+        renderLeadingIcon={() => (
+          <Icon size={14} color={theme.color.textSecondary} strokeWidth={1.75} />
+        )}
         styles={{ root: { width: 24, paddingHorizontal: 0 } }}
       />
     </Tooltip>

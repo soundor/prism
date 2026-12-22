@@ -1,10 +1,11 @@
 import { LevelMeter, ValueField } from '@soundor/components';
-import { textStyle, useTheme } from '@soundor/components/theme';
+import { darkTheme, textStyle, ThemeProvider, useTheme } from '@soundor/components/theme';
 import { Text, View, useNativeStream } from '@soundor/react';
 import { streams } from 'soundor:native';
 import { parameters } from 'soundor:parameters';
 
 import { GRAPH_HEIGHT, METER_WIDTH } from '../app/layout';
+import { useThemeName } from '../app/theme';
 
 export function MeterColumn() {
   return (
@@ -46,6 +47,13 @@ function Gain({ input }: { input: boolean }) {
 const NO_LEVELS = [undefined, undefined];
 const CHANNEL_LABELS = ['left', 'right'];
 const METER_TICKS = [0, -6, -12, -24, -48];
+// An unlit clip lamp is drawn in the display's grid colour, which on the dark
+// chrome cannot be seen. Its slot style is not told whether it is lit, so the
+// colour changes in the theme rather than there, which would hide the lit red.
+const METER_THEMES = {
+  light: {},
+  dark: { color: { displayGrid: darkTheme.color.track } },
+};
 const clipResetLabel = (channel: string | undefined) => `Output clip, ${channel}`;
 
 /** The output's level, as the processor measures it: left and right, in dBFS. */
@@ -56,19 +64,21 @@ function StereoMeter() {
   const peak = value ? Math.max(-60, ...value) : -60;
   return (
     <View style={{ alignItems: 'center', gap: 9 }}>
-      <LevelMeter
-        value={value ?? NO_LEVELS}
-        label="Output level"
-        channelLabels={CHANNEL_LABELS}
-        clipResetLabel={clipResetLabel}
-        min={-60}
-        max={6}
-        fallRate={24}
-        peakHold={1.5}
-        ticks={METER_TICKS}
-        length={362}
-        size="md"
-      />
+      <ThemeProvider theme={METER_THEMES[useThemeName()]}>
+        <LevelMeter
+          value={value ?? NO_LEVELS}
+          label="Output level"
+          channelLabels={CHANNEL_LABELS}
+          clipResetLabel={clipResetLabel}
+          min={-60}
+          max={6}
+          fallRate={24}
+          peakHold={1.5}
+          ticks={METER_TICKS}
+          length={362}
+          size="md"
+        />
+      </ThemeProvider>
       <Text
         accessible={false}
         style={textStyle(

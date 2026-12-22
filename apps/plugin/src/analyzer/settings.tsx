@@ -20,9 +20,9 @@ export function AnalyzerSettings() {
           size="sm"
           variant="ghost"
           accessibilityLabel="Analyzer settings"
-          leading={
+          renderLeadingIcon={() => (
             <SlidersHorizontal size={14} color={theme.color.textSecondary} strokeWidth={1.75} />
-          }
+          )}
           styles={{ root: { width: 26, paddingHorizontal: 0 } }}
         />
       </Popover.Trigger>

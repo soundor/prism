@@ -11,7 +11,7 @@ import { addBand } from '../bands/edit';
 import { selectionSource, setSelection } from '../bands/selection';
 import { getBands, useBandShapes } from '../bands/use-bands';
 import { sameItems, useSelector } from '../utils/store';
-import { bandColor, bandColorOnLight } from '../graph/band-colors';
+import { bandColor, bandColorOnChrome } from '../graph/band-colors';
 
 export const STRIP_HEIGHT = 32;
 
@@ -71,7 +71,8 @@ export function BandStrip() {
           <SelectableList
             accessibilityLabel="Bands"
             orientation="horizontal"
-            selectionMode="extended"
+            multiple
+            selectionFollowsFocus
             items={items}
             selectedIds={selected}
             onSelectionChange={selectIds}
@@ -104,7 +105,9 @@ export function BandStrip() {
             variant="ghost"
             accessibilityLabel="Add band"
             onPress={() => addBand(getBands())}
-            leading={<Plus size={12} color={theme.color.textSecondary} strokeWidth={1.8} />}
+            renderLeadingIcon={() => (
+              <Plus size={12} color={theme.color.textSecondary} strokeWidth={1.8} />
+            )}
           >
             Add
           </Button>
@@ -185,8 +188,8 @@ const Chip = memo(function Chip({
 });
 
 /**
- * The band's own colour, edged with a deeper shade of it so the pastel holds
- * its shape on the light chrome; a bypassed band's dot is that edge alone.
+ * The band's own colour, edged on the light theme with a deeper shade of it so
+ * the pastel holds its shape; a bypassed band's dot is that edge alone.
  *
  * Drawn as a vector shape, not a rounded view: when the web host scales the
  * editor to fit its window, a bordered box's edges snap to device pixels one
@@ -196,7 +199,7 @@ const Chip = memo(function Chip({
 function BandDot({ band }: { band: Band }) {
   const theme = useTheme();
   // Measured against the selected chip's background, the darker of the two.
-  const edge = bandColorOnLight(theme, band.slot, theme.color.surfaceInset);
+  const edge = bandColorOnChrome(theme, band.slot, theme.color.surfaceInset);
   const stroke = band.enabled ? 1 : 2;
   const inset = stroke / 2;
   const paint = {

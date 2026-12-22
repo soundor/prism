@@ -1,5 +1,5 @@
 import { ResizeGrip } from '@soundor/components';
-import { useTheme } from '@soundor/components/theme';
+import { ThemeProvider, useTheme } from '@soundor/components/theme';
 import { View } from '@soundor/react';
 import { useEffect, useState } from 'react';
 import { history } from 'soundor:history';
@@ -11,10 +11,19 @@ import { EDGE, EDITOR_HEIGHT, EDITOR_WIDTH, GAP } from './layout';
 import { Footer } from './footer';
 import { Graph } from '../graph/graph';
 import { Header } from './header';
+import { useThemeName } from './theme';
 import { Inspector } from '../inspector/inspector';
 import { MeterColumn } from '../meters/meter-column';
 
 export function App() {
+  return (
+    <ThemeProvider theme={useThemeName()}>
+      <Editor />
+    </ThemeProvider>
+  );
+}
+
+function Editor() {
   const theme = useTheme();
   const [analyzer] = useState(createAnalyzer);
   useEffect(() => analyzer.start(), [analyzer]);
