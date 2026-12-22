@@ -214,6 +214,8 @@ export default defineSoundorConfig({
       CompareSnapshot: {
         struct: { bands: 'Band[]', inputGain: 'float32', outputGain: 'float32' },
       },
+      // What an audition in the preset browser puts back when it ends.
+      Audition: { struct: { setup: 'CompareSnapshot', soloBand: 'uint8' } },
       CompareSide: { enum: ['a', 'b'] },
       AnalyzerMode: { enum: ['off', 'pre', 'post', 'prePost'] },
       AnalyzerFftSize: { enum: ['fft2048', 'fft4096', 'fft8192', 'fft16384'] },
@@ -232,6 +234,8 @@ export default defineSoundorConfig({
       compareOther: { type: 'CompareSnapshot?', default: null },
       // One-based band slot; zero means no solo. Not part of presets or A/B.
       soloBand: { type: 'uint8', default: 0, audio: true },
+      // Set only while a preset is auditioned; the next editor to open ends one left behind.
+      audition: { type: 'Audition?', default: null },
       analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },
       analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192' },
       analyzerWindow: { type: 'AnalyzerWindow', default: 'hann' },

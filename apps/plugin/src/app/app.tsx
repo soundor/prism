@@ -13,6 +13,7 @@ import { Graph } from '../graph/graph';
 import { Header } from './header';
 import { useThemeName } from './theme';
 import { Inspector } from '../inspector/inspector';
+import { browserOpen } from '../presets/browser/open';
 import { MeterColumn } from '../meters/meter-column';
 
 export function App() {
@@ -46,6 +47,8 @@ function Editor() {
           event.key.toLowerCase() === 'z' &&
           event.target?.type !== 'input'
         ) {
+          // Not behind the preset browser, which may be playing another preset.
+          if (browserOpen.get()) return;
           if (event.shiftKey ? history.canRedo() : history.canUndo()) {
             event.preventDefault();
             if (event.shiftKey) history.redo();

@@ -86,6 +86,23 @@ test('a factory preset picked in the editor reaches the processor', async () => 
   expect(Math.abs(await gainAt(plugin, 1000))).toBeLessThan(0.2);
 });
 
+test('an audition reaches the processor, and an editor closed during one brings the settings back', async () => {
+  const plugin = await open();
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await enter(plugin, 'Gain', '6');
+  await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
+  await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
+  await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
+  await expect(plugin.getByText('Cancel restores your settings', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 20)).toBeLessThan(-40);
+
+  await plugin.host.closeEditor();
+  await plugin.openEditor();
+  await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
+  expect(Math.abs(await gainAt(plugin, 20))).toBeLessThan(0.2);
+});
+
 test('solo reaches the processor and pauses while the soloed band is off', async () => {
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Add band', exact: true }).click();

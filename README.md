@@ -24,8 +24,9 @@ signal. Built with [Soundor](https://soundor.dev).
   the inspector below it.
 - **Spectrum analysis.** A pre- and post-EQ spectrum analyzer with freeze and
   settings, a spectrogram, a pitch keyboard, and a phase view.
-- **Presets, undo, and A/B.** Factory presets and your own, undo and redo for
-  every edit, and two setups to compare, saved with your project.
+- **Presets, undo, and A/B.** Factory presets and your own, with a browser to
+  search, star and audition them; undo and redo for every edit; and two setups
+  to compare, saved with your project.
 - **Input, output, and metering.** Input and output gain, a global bypass, and
   output meters with clip indicators.
 - **One scalable layout.** A 1200 × 720 editor, scaled as a whole from 75 % to

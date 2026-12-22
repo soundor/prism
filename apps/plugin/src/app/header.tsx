@@ -1,12 +1,14 @@
 import { Button, Divider, SegmentedControl, Toggle } from '@soundor/components';
 import { useTheme, type ThemeName } from '@soundor/components/theme';
-import { Copy, Moon, Redo2, Sun, Undo2 } from '@soundor/icons/lucide';
+import { Copy, Library, Moon, Redo2, Sun, Undo2 } from '@soundor/icons/lucide';
 import { Image, useHistory, useStateValue, View } from '@soundor/react';
 import { parameters } from 'soundor:parameters';
 import { state, type CompareSide } from 'soundor:state';
 
 import logoOnDark from '../../../../assets/brand/svg/soundor-prism-logo-on-dark.svg';
 import logo from '../../../../assets/brand/svg/soundor-prism-logo.svg';
+import { PresetBrowser } from '../presets/browser/browser';
+import { browserOpen, useBrowserOpen } from '../presets/browser/open';
 import { copyCompare, otherSide, switchCompare } from '../presets/compare';
 import { PresetPicker } from '../presets/preset-picker';
 import { SaveMenu } from '../presets/save-menu';
@@ -14,7 +16,6 @@ import { IconButton } from './icon-button';
 import { HEADER_HEIGHT } from './layout';
 import { setTheme, useThemeName } from './theme';
 
-/** Leaves the left lane room for the preset browser's button. */
 const LOGO_GAP = 24;
 /** A/B and the theme: segments of one width, as low as the buttons beside them. */
 const COMPACT_SWITCH = {
@@ -60,6 +61,7 @@ export function Header() {
         />
         <PresetPicker />
         <SaveMenu />
+        <BrowserButton />
         <Divider length={18} />
         <UndoRedo />
         <Divider length={18} />
@@ -96,6 +98,21 @@ const SIDES = [
   { value: 'a', label: 'A' },
   { value: 'b', label: 'B' },
 ] as const satisfies readonly { value: CompareSide; label: string }[];
+
+function BrowserButton() {
+  return (
+    <>
+      <IconButton
+        icon={Library}
+        label="Open preset browser"
+        tip="Preset browser"
+        active={useBrowserOpen()}
+        onPress={() => browserOpen.set(true)}
+      />
+      <PresetBrowser />
+    </>
+  );
+}
 
 function UndoRedo() {
   const history = useHistory();

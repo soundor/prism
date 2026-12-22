@@ -215,6 +215,33 @@ test('a saved preset is there again after a reload', async ({ page }) => {
   await expect(marker(page, 'Band 1, Bell')).toBeVisible();
 });
 
+test('the preset browser searches, stars, auditions and loads presets', async ({ page }) => {
+  const open = () =>
+    header(page).getByRole('button', { name: 'Open preset browser', exact: true }).click();
+  const browser = page.getByRole('dialog', { name: 'Presets' });
+  await open();
+  await browser.getByRole('textbox', { name: 'Search presets' }).click();
+  await page.keyboard.type('voc');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('f');
+  await expect(browser.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible();
+
+  await browser.getByRole('switch', { name: 'Audition' }).click();
+  await expect(page.getByText('5/24', { exact: true })).toBeAttached();
+  await browser.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(browser).toBeHidden();
+  await expect(page.getByText('0/24', { exact: true })).toBeVisible();
+
+  await page.reload();
+  await open();
+  await browser.getByRole('option', { name: 'Favorites', exact: true }).click();
+  await browser.getByRole('option', { name: 'Vocal Presence', exact: true }).dblclick();
+  await expect(browser).toBeHidden();
+  await expect(header(page).getByRole('button', { name: /^Preset:/ })).toHaveAccessibleName(
+    'Preset: Vocal Presence, factory',
+  );
+});
+
 test('B starts from defaults, keeps its edits independently, and can be copied to A', async ({
   page,
 }) => {

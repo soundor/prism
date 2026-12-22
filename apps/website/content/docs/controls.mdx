@@ -18,7 +18,7 @@ A 6 dB/oct cut has no Q. Each band also processes **Stereo**, **Left**, **Right*
 
 A band can be **bypassed** (it stays in place, with a hollow marker and a dashed curve) or **soloed** (you hear the part of the spectrum it shapes, and the others dim: a bell, notch or band pass as a band pass at its frequency and Q, a low shelf or low cut below its frequency, a high shelf or high cut above it). **Bypass** at the top right bypasses the whole EQ and takes precedence over solo.
 
-Only one band can be soloed at a time. Bypassing that band pauses solo until you turn it back on. Deleting the band, loading a factory preset from the preset menu, or switching A/B clears solo.
+Only one band can be soloed at a time. Bypassing that band pauses solo until you turn it back on. Deleting the band, loading a preset, or switching A/B clears solo.
 
 ## The graph
 
@@ -50,9 +50,22 @@ With several bands selected, it shows the values they share and **Mixed** for th
 
 ## Presets, undo and A/B
 
-The preset menu at the top holds the factory presets: Init, Vocal Presence, Kick Tighten, Gentle Master and Rumble Cleanup. The arrows on either side of the name step through them. A dot after the name means you have changed the preset. Loading one keeps your view settings and the global Bypass setting.
+The preset menu at the top holds the factory presets: Init, Vocal Presence, Kick Tighten, Gentle Master and Rumble Cleanup. The arrows on either side of the name step through all presets. A dot after the name means you have changed the preset. Loading one keeps your view settings and the global Bypass setting.
 
 The save button beside it keeps your settings as a preset of your own. **Save as new preset…** asks for a name, **Save** updates the user preset you have loaded, and **Revert to saved** drops your changes. Factory presets are read-only. A preset holds the bands and the input and output gain of the A/B side you are on. Your presets are listed under User in the menu. The plugin stores them in `Documents/Soundor/Soundor Prism/Presets`; the web version stores them in your browser.
+
+The **preset browser**, opened by the button beside the save button, shows every preset with its EQ curve. Search by name, or pick **Factory**, **User** or **Favorites** on the left. Click a preset to see it; double-click it or press Enter to load it. Right-click one, or use the **…** button, to duplicate it, and to rename, overwrite or delete one of your own. Deleting and overwriting cannot be undone.
+
+Star a preset to list it under Favorites, in the browser and at the top of the preset menu. Favorites are the same in every project.
+
+Turn on **Audition** to hear each preset as you select it. **Load** keeps the one you hear; **Cancel** brings back your settings, edits included. If you close the plugin window in the middle of an audition, your settings come back when you open it again.
+
+| In the list | What it does                    |
+| ----------- | ------------------------------- |
+| Enter       | Load the preset                 |
+| F           | Add to or remove from Favorites |
+| F2          | Rename (your own presets)       |
+| Delete      | Delete (your own presets)       |
 
 Undo and redo cover every edit, and a drag is one step.
 
