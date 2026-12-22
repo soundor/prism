@@ -1,14 +1,6 @@
-import { Button, Divider, SegmentedControl, Toggle, Tooltip } from '@soundor/components';
+import { Button, Divider, SegmentedControl, Toggle } from '@soundor/components';
 import { useTheme, type ThemeName } from '@soundor/components/theme';
-import {
-  Copy,
-  Moon,
-  Redo2,
-  Sun,
-  Undo2,
-  type IconComponent,
-  type StrokeIconProps,
-} from '@soundor/icons/lucide';
+import { Copy, Moon, Redo2, Sun, Undo2 } from '@soundor/icons/lucide';
 import { Image, useHistory, useStateValue, View } from '@soundor/react';
 import { parameters } from 'soundor:parameters';
 import { state, type CompareSide } from 'soundor:state';
@@ -17,10 +9,13 @@ import logoOnDark from '../../../../assets/brand/svg/soundor-prism-logo-on-dark.
 import logo from '../../../../assets/brand/svg/soundor-prism-logo.svg';
 import { copyCompare, otherSide, switchCompare } from '../presets/compare';
 import { PresetPicker } from '../presets/preset-picker';
+import { SaveMenu } from '../presets/save-menu';
+import { IconButton } from './icon-button';
 import { HEADER_HEIGHT } from './layout';
 import { setTheme, useThemeName } from './theme';
 
-const LOGO_GAP = 64;
+/** Leaves the left lane room for the preset browser's button. */
+const LOGO_GAP = 24;
 /** A/B and the theme: segments of one width, as low as the buttons beside them. */
 const COMPACT_SWITCH = {
   root: { alignSelf: 'center', padding: 2, borderRadius: 6 },
@@ -64,6 +59,7 @@ export function Header() {
           style={{ width: 78, height: 30, resizeMode: 'contain', marginRight: LOGO_GAP }}
         />
         <PresetPicker />
+        <SaveMenu />
         <Divider length={18} />
         <UndoRedo />
         <Divider length={18} />
@@ -151,36 +147,5 @@ function BypassToggle() {
       color={useTheme().color.displayWarning}
       style={{ alignSelf: 'center' }}
     />
-  );
-}
-
-function IconButton({
-  icon: Icon,
-  label,
-  tip = label,
-  disabled,
-  onPress,
-}: {
-  icon: IconComponent<StrokeIconProps>;
-  label: string;
-  tip?: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Tooltip content={tip}>
-      <Button
-        size="sm"
-        variant="ghost"
-        accessibilityLabel={label}
-        disabled={disabled}
-        onPress={onPress}
-        renderLeadingIcon={() => (
-          <Icon size={14} color={theme.color.textSecondary} strokeWidth={1.75} />
-        )}
-        styles={{ root: { width: 24, paddingHorizontal: 0 } }}
-      />
-    </Tooltip>
   );
 }
