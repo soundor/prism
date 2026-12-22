@@ -1,9 +1,9 @@
-import { defaultTheme } from '@soundor/components/theme';
+import { darkTheme, defaultTheme, lightTheme } from '@soundor/components/theme';
 import { expect, test } from 'vitest';
 
 import {
   bandColor,
-  bandColorOnLight,
+  bandColorOnChrome,
   bandForeground,
   bandPalette,
   contrastRatio,
@@ -48,11 +48,21 @@ test('every colour stands out on the graph, as curves and hollow faces need', ()
     expect(contrastRatio(color, theme.color.display)).toBeGreaterThanOrEqual(4.5);
 });
 
-test('deepens each band colour enough to show on the light chrome', () => {
-  const { surfaceInset, surfaceElevated } = defaultTheme.color;
+test.each([
+  ['light', lightTheme],
+  ['dark', darkTheme],
+])('every band dot shows on the %s chrome, selected or not', (_, theme) => {
+  const { surfaceInset, surfaceElevated } = theme.color;
   for (let slot = 1; slot <= 12; slot++) {
-    const color = bandColorOnLight(defaultTheme, slot, surfaceInset);
+    const color = bandColorOnChrome(theme, slot, surfaceInset);
     expect(contrastRatio(color, surfaceInset)).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
     expect(contrastRatio(color, surfaceElevated)).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
   }
+});
+
+test('the dark chrome shows the band colours as they are', () => {
+  for (let slot = 1; slot <= 12; slot++)
+    expect(bandColorOnChrome(darkTheme, slot, darkTheme.color.surfaceInset)).toBe(
+      bandColor(darkTheme, slot),
+    );
 });

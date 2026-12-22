@@ -131,7 +131,7 @@ function Divider() {
   );
 }
 
-/** An icon button that stays pressed: graphite with a light icon while on. */
+/** An icon button that stays pressed: filled, with a light icon, while on. */
 function FooterToggle({
   icon: Icon,
   label,

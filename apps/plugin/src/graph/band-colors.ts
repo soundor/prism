@@ -96,15 +96,16 @@ export function contrastRatio(a: string, b: string): number {
 export const GRAPHIC_CONTRAST = 3;
 
 /**
- * The band's colour on the light chrome: its graph colour, darkened toward
- * black in small steps until it has GRAPHIC_CONTRAST with `background`. The
- * graph colours are pastels for the dark display and barely show there.
+ * The band's colour on the chrome: its graph colour, darkened toward black in
+ * small steps until it has GRAPHIC_CONTRAST with `background`. The graph
+ * colours are pastels for the dark display: they show as they are on the dark
+ * theme's chrome, and barely on the light one's.
  */
-export function bandColorOnLight(theme: Theme, slot: number, background: string): string {
-  return onLight(theme, `${slot} ${background}`);
+export function bandColorOnChrome(theme: Theme, slot: number, background: string): string {
+  return onChrome(theme, `${slot} ${background}`);
 }
 
-const onLight = perTheme((theme, key: string): string => {
+const onChrome = perTheme((theme, key: string): string => {
   const [slot, background] = key.split(' ') as [string, string];
   const color = bandColor(theme, Number(slot));
   for (let shade = 1; shade > 0; shade -= 0.02) {

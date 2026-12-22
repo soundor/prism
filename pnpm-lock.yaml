@@ -198,8 +198,8 @@ importers:
   apps/plugin:
     dependencies:
       '@soundor/components':
-        specifier: 0.9.0
-        version: 0.9.0(@soundor/react@0.23.0(react@19.3.1))(react@19.3.1)
+        specifier: 0.10.0
+        version: 0.10.0(@soundor/react@0.23.0(react@19.3.1))(react@19.3.1)
       '@soundor/icons':
         specifier: 0.5.0
         version: 0.5.0(@soundor/react@0.23.0(react@19.3.1))(react@19.3.1)
@@ -1142,8 +1142,8 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
-  '@soundor/components@0.9.0':
-    resolution: {integrity: sha512-qhCNNaMFBy1zIvmRfW1B9JfY1qPevRkSKa4F692WKmF5I48d6Re4oo5XXNujATjeU+tviQ6+/+1EHDxT2QXroA==}
+  '@soundor/components@0.10.0':
+    resolution: {integrity: sha512-vkbOHSE/6PSfN+jFSTqaGyr7NSvKToMP5jC3Vb2erl8d7Tf13pc6mnxzBAbRzIyD8w1WQZKOcRncnt+TanmXsA==}
     peerDependencies:
       '@soundor/react': ^0.23.0
       react: ^19.3.0
@@ -4016,7 +4016,7 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@soundor/components@0.9.0(@soundor/react@0.23.0(react@19.3.1))(react@19.3.1)':
+  '@soundor/components@0.10.0(@soundor/react@0.23.0(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@soundor/react': 0.23.0(react@19.3.1)
       react: 19.3.1

@@ -71,6 +71,8 @@ const POST_BAND_OPACITY = POST_FILL / 0.25;
 /** The combined magnitude, kept as a ghost behind the phase curve. */
 const MAGNITUDE_GHOST = { opacity: 0.22, strokeWidth: 1, dash: [2, 3] };
 const KEYBOARD_HEIGHT = 22;
+/** Room for handles past the frame, on the sides with axis labels: the labels clear them. */
+const SAFE_ZONE = { right: 15, bottom: 15, left: 15 };
 
 // The equalizer graph: grid and axes, each band's response, the combined
 // response, and the band markers on top, which are dragged to edit the
@@ -158,10 +160,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
         <Plot
           width={GRAPH_WIDTH}
           height={GRAPH_HEIGHT - PLOT_OFFSET}
-          // The axis gutters already leave room for handles. Map the data
-          // all the way to the frame, with or without a visible handle.
-          autoSafeZone={false}
-          axisLabelGap={14}
+          safeZone={SAFE_ZONE}
           accessibilityLabel="Equalizer response and bands"
           // Clear, so that the spectrogram shows through from under it.
           styles={PLOT_STYLES}

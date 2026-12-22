@@ -457,3 +457,17 @@ for (const zoom of [0.75, 1.25, 1.5, 2]) {
     await page.close();
   });
 }
+
+test('the theme switches from the header and is kept for the next time', async ({ page }) => {
+  const theme = page.getByRole('radiogroup', { name: 'Theme' });
+  const light = theme.getByRole('radio', { name: 'Light theme' });
+  const dark = theme.getByRole('radio', { name: 'Dark theme' });
+  await expect(dark).toBeChecked();
+  await light.click();
+  await expect(light).toBeChecked();
+
+  await page.reload();
+  await expect(light).toBeChecked();
+  await dark.click();
+  await expect(dark).toBeChecked();
+});

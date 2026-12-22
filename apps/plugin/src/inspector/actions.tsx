@@ -83,7 +83,9 @@ export function Actions({
           accessibilityLabel={deleteLabel}
           styles={DELETE_STYLES}
           onPress={() => deleteBands(selectedNow())}
-          leading={<Trash size={14} color={theme.color.textSecondary} strokeWidth={1.75} />}
+          renderLeadingIcon={() => (
+            <Trash size={14} color={theme.color.textSecondary} strokeWidth={1.75} />
+          )}
         />
       </Tooltip>
     </>
@@ -95,7 +97,7 @@ const DELETE_STYLES = {
 } as const;
 
 /**
- * An icon button that stays pressed: graphite with the icon in `color`
+ * An icon button that stays pressed: filled, with the icon in `color`,
  * while on. The components' Toggle shows a text label only, and a Button
  * cannot say it is pressed.
  */
