@@ -77,7 +77,7 @@ test('a factory preset picked in the editor reaches the processor', async () => 
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Previous preset', exact: true }).click();
   await expect(
-    plugin.getByRole('button', { name: 'Preset menu: Rumble Cleanup', exact: true }),
+    plugin.getByRole('button', { name: 'Preset: Rumble Cleanup, factory', exact: true }),
   ).toBeVisible();
   expect((await plugin.parameter('Band 1 type').get()).display).toBe('Low cut');
   // An octave under its 48 dB/oct low cut at 40 Hz; the bell at 180 Hz
