@@ -24,18 +24,17 @@ export function nameIssue(name: string, list: readonly Preset[]): NameIssue | nu
     return { kind: 'error', message: `Use at most ${MAX_LENGTH} characters.` };
   }
   const same = list.filter((preset) => key(preset.name) === key(name));
-  const factory = same.find((preset) => preset.ref.source === 'factory');
-  if (factory) {
+  if (same.some((preset) => preset.ref.source === 'factory')) {
     return {
       kind: 'error',
-      message: `“${factory.name}” is a factory preset name. Choose another name.`,
+      message: 'A factory preset already has this name.',
     };
   }
   const user = same[0];
   return user
     ? {
         kind: 'replaces',
-        message: `A user preset named “${user.name}” already exists. Saving will replace it.`,
+        message: 'A user preset already has this name. Saving replaces it.',
         ref: user.ref,
         name: user.name,
       }

@@ -2,30 +2,51 @@ import { AlertDialog, Button, Dialog, TextField } from '@soundor/components';
 import { useTheme } from '@soundor/components/theme';
 import { View } from '@soundor/react';
 import { useRef, useState, type Ref } from 'react';
-import { presets } from 'soundor:presets';
+import { presets, type PresetRef } from 'soundor:presets';
 import type { UiNode } from 'soundor:ui';
 
+import { dialogStyles } from './dialog-styles';
 import { errorMessage, useSelectedPreset } from './library';
 import { nameIssue, uniqueName } from './names';
 
 /** The `md` dialog's 390, less its padding and edge. */
-const FIELD_WIDTH = 356;
-/** The label, the field and two lines under it, so that a message moves nothing. */
-const FIELD_HEIGHT = 80;
+export const NAME_FIELD_WIDTH = 356;
+/** The label, the field and one line under it, so that a message moves nothing. */
+export const NAME_FIELD_HEIGHT = 62;
 
-export function SaveAsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SaveAsDialog({
+  open,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSaved?: (ref: PresetRef) => void;
+}) {
   const field = useRef<UiNode>(null);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <Dialog.Content initialFocus={field}>
-        <SaveAsForm fieldRef={field} onSaved={onClose} />
+      <Dialog.Content initialFocus={field} styles={dialogStyles}>
+        <SaveAsForm
+          fieldRef={field}
+          onSaved={(ref) => {
+            onClose();
+            onSaved?.(ref);
+          }}
+        />
       </Dialog.Content>
     </Dialog>
   );
 }
 
 /** Mounted while the dialog is open, so each opening starts from a new name. */
-function SaveAsForm({ fieldRef, onSaved }: { fieldRef: Ref<UiNode>; onSaved: () => void }) {
+function SaveAsForm({
+  fieldRef,
+  onSaved,
+}: {
+  fieldRef: Ref<UiNode>;
+  onSaved: (ref: PresetRef) => void;
+}) {
   const theme = useTheme();
   const { ref, source, name: current, modified } = useSelectedPreset();
   const [name, setName] = useState(() =>
@@ -43,8 +64,9 @@ function SaveAsForm({ fieldRef, onSaved }: { fieldRef: Ref<UiNode>; onSaved: () 
     if (saving.current) return;
     saving.current = true;
     try {
-      await (replaces ? presets.overwrite(replaces.ref) : presets.save({ name: name.trim() }));
-      onSaved();
+      onSaved(
+        await (replaces ? presets.overwrite(replaces.ref) : presets.save({ name: name.trim() })),
+      );
     } catch (reason) {
       setFailure(`The preset could not be saved. ${errorMessage(reason)}`);
     } finally {
@@ -65,11 +87,11 @@ function SaveAsForm({ fieldRef, onSaved }: { fieldRef: Ref<UiNode>; onSaved: () 
           ? `Saves the current settings${modified ? ', including your edits to' : ' of'} “${current}”, to your user presets.`
           : 'Saves the current settings to your user presets.'}
       </Dialog.Description>
-      <View style={{ minHeight: FIELD_HEIGHT, marginTop: theme.spacing.spaceSm }}>
+      <View style={{ minHeight: NAME_FIELD_HEIGHT, marginTop: theme.spacing.spaceSm }}>
         <TextField
           ref={fieldRef}
           label="Name"
-          width={FIELD_WIDTH}
+          width={NAME_FIELD_WIDTH}
           selectOnFocus
           value={name}
           onChange={(text) => {
@@ -100,7 +122,7 @@ function SaveAsForm({ fieldRef, onSaved }: { fieldRef: Ref<UiNode>; onSaved: () 
         </Button>
       </Dialog.Actions>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialog.Content>
+        <AlertDialog.Content styles={dialogStyles}>
           <AlertDialog.Title>{`Replace “${replaces?.name ?? name}”?`}</AlertDialog.Title>
           <AlertDialog.Description>
             This user preset will be overwritten with the current settings. Its old settings can’t

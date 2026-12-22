@@ -1,4 +1,4 @@
-import { Button, Dialog, DropdownMenu, Menu } from '@soundor/components';
+import { DropdownMenu, Menu } from '@soundor/components';
 import { textStyle, useTheme } from '@soundor/components/theme';
 import { Save } from '@soundor/icons/lucide';
 import { Text } from '@soundor/react';
@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { presets } from 'soundor:presets';
 
 import { IconButton } from '../app/icon-button';
+import { FailureDialog } from './failure-dialog';
 import { errorMessage, revertPreset, useSelectedPreset } from './library';
 import { SaveAsDialog } from './save-as-dialog';
 
@@ -27,15 +28,12 @@ export function SaveMenu() {
         </DropdownMenu.Content>
       </DropdownMenu>
       <SaveAsDialog open={savingAs} onClose={() => setSavingAs(false)} />
-      <Dialog open={failure !== null} onOpenChange={() => setFailure(null)}>
-        <Dialog.Content size="sm">
-          <Dialog.Title>The preset could not be saved</Dialog.Title>
-          <Dialog.Description>{failure}</Dialog.Description>
-          <Dialog.Actions>
-            <Button onPress={() => setFailure(null)}>OK</Button>
-          </Dialog.Actions>
-        </Dialog.Content>
-      </Dialog>
+      <FailureDialog
+        failure={
+          failure === null ? null : { title: 'The preset could not be saved', message: failure }
+        }
+        onClose={() => setFailure(null)}
+      />
     </>
   );
 }

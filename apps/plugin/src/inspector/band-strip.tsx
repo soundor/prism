@@ -196,7 +196,7 @@ const Chip = memo(function Chip({
  * by one, and at 8 or 9 px a pixel's difference turns the circle into an oval.
  * The stroke sits inside the 10 px box, as a border would.
  */
-function BandDot({ band }: { band: Band }) {
+export function BandDot({ band }: { band: Band }) {
   const theme = useTheme();
   // Measured against the selected chip's background, the darker of the two.
   const edge = bandColorOnChrome(theme, band.slot, theme.color.surfaceInset);

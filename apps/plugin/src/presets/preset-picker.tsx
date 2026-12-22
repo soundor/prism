@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Library,
   type IconComponent,
   type StrokeIconProps,
 } from '@soundor/icons/lucide';
@@ -12,6 +13,8 @@ import { useRef } from 'react';
 import type { Preset } from 'soundor:presets';
 import type { UiNode } from 'soundor:ui';
 
+import { browserOpen } from './browser/open';
+import { presetKey, useFavorites } from './favorites';
 import { loadPreset, samePreset, stepPreset, usePresetList, useSelectedPreset } from './library';
 
 const HEIGHT = 28;
@@ -137,8 +140,16 @@ function PresetField(trigger: Pick<ButtonProps, 'ref' | 'onPress' | 'accessibili
 
 function PresetMenu() {
   const { factory, user } = usePresetList();
+  const keys = useFavorites();
+  const favorites = [...factory, ...user].filter((preset) => keys.includes(presetKey(preset.ref)));
   return (
     <>
+      {favorites.length > 0 && (
+        <>
+          <Menu.Label>Favorites</Menu.Label>
+          <PresetItems presets={favorites} />
+        </>
+      )}
       <Menu.Label>Factory</Menu.Label>
       <PresetItems presets={factory} />
       <Menu.Label>User</Menu.Label>
@@ -147,6 +158,11 @@ function PresetMenu() {
       ) : (
         <Menu.Item disabled>No user presets yet</Menu.Item>
       )}
+      <Menu.Footer>
+        <Menu.Item icon={Library} onPress={() => browserOpen.set(true)}>
+          Open preset browser…
+        </Menu.Item>
+      </Menu.Footer>
     </>
   );
 }
@@ -155,7 +171,7 @@ function PresetItems({ presets }: { presets: readonly Preset[] }) {
   const { ref: selected } = useSelectedPreset();
   return presets.map((preset) => (
     <Menu.Item
-      key={preset.ref.id}
+      key={presetKey(preset.ref)}
       checked={samePreset(preset.ref, selected)}
       onPress={() => loadPreset(preset)}
     >
