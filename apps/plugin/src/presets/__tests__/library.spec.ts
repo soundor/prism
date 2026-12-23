@@ -77,3 +77,8 @@ test('a project saved before schema versions restores its EQ, A/B and view setti
   expect(state.displayRange.get()).toBe('db24');
   expect(state.showKeyboard.get()).toBe(true);
 });
+
+test('a preset file has the .prism extension', () => {
+  const { fileName } = presets.export({ source: 'factory', id: 'vocal-presence' });
+  expect(fileName).toBe('Vocal Presence.prism');
+});

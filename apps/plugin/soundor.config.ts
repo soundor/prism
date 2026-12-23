@@ -277,6 +277,8 @@ export default defineSoundorConfig({
       spectrogram: { type: 'buffer<float32>', maxLength: 192 },
     },
   },
+  // Do not change once released: files with another extension are not listed.
+  userPresets: { extension: '.prism' },
   presets: factoryPresets.map(({ id, name, bands }) => ({
     id,
     name,
