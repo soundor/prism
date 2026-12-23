@@ -238,7 +238,7 @@ async function take(shot: Shot, scale: number): Promise<Record<'full' | 'detail'
     await page.mouse.move(WIDTH - 1, HEIGHT - 1);
     await page.evaluate(() => {
       const focused = document.activeElement as HTMLElement | null;
-      if (focused?.getAttribute('role') !== 'menuitem') focused?.blur();
+      if (!focused?.getAttribute('role')?.startsWith('menuitem')) focused?.blur();
     });
     await page.waitForTimeout(300);
 
