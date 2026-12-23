@@ -16,6 +16,7 @@ import { presets, type Preset, type PresetRef } from 'soundor:presets';
 
 import { audition, endAudition } from '../audition';
 import { FailureDialog, type Failure } from '../failure-dialog';
+import { exportPreset, importLabel, importPresets } from '../files';
 import { loadFavorites, moveFavorite, presetKey, setFavorite, useFavorites } from '../favorites';
 import {
   errorMessage,
@@ -165,6 +166,11 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
       setSelectedKey(next ? presetKey(next.ref) : null);
       wanted.current = next ? presetKey(next.ref) : null;
     });
+  const importFiles = async () => {
+    const { ref, failure } = await importPresets();
+    if (ref) reveal(ref);
+    if (failure) setFailure(failure);
+  };
   const overwrite = (preset: Preset) =>
     attempt('The preset could not be saved', async () => {
       await presets.overwrite(preset.ref);
@@ -173,6 +179,8 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
   const onAction = (action: PresetAction, preset: Preset) => {
     if (action === 'load') load(preset);
     else if (action === 'duplicate') void duplicate(preset);
+    else if (action === 'export')
+      void attempt('The preset could not be exported', () => exportPreset(preset.ref));
     else {
       // It takes the current settings, not the ones being heard.
       if (action === 'overwrite') stopAudition();
@@ -197,6 +205,7 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
           }}
           onLibrary={(next) => show(next, query)}
           onSaveAs={saveAs}
+          onImport={() => void importFiles()}
           onReveal={() =>
             void attempt('The presets folder could not be opened', () => presets.reveal())
           }
@@ -253,6 +262,7 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
               elsewhere={filterPresets(all, 'all', query, favorites).length}
               onShow={show}
               onSaveAs={saveAs}
+              onImport={() => void importFiles()}
             />
           )}
         </View>
@@ -274,6 +284,7 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
         />
         <Text
           numberOfLines={1}
+          ellipsizeMode="tail"
           style={[
             textStyle(theme, 'caption', playing ? theme.color.positive : undefined),
             { flex: 1, minWidth: 0 },
@@ -373,6 +384,7 @@ function NothingListed({
   elsewhere,
   onShow,
   onSaveAs,
+  onImport,
 }: {
   library: LibraryId;
   query: string;
@@ -380,6 +392,7 @@ function NothingListed({
   elsewhere: number;
   onShow: (library: LibraryId, query: string) => void;
   onSaveAs: () => void;
+  onImport: () => void;
 }) {
   if (query && library !== 'all' && elsewhere > 0) {
     return (
@@ -421,9 +434,12 @@ function NothingListed({
     <EmptyState
       icon={library === 'user' ? User : List}
       title={library === 'user' ? 'No user presets yet' : 'No presets'}
-      description="Save the current settings to start your own library."
+      description="Save the current settings to start your own library, or import preset files you’ve exported before."
     >
       <Button onPress={onSaveAs}>Save current settings…</Button>
+      <Button variant="ghost" onPress={onImport}>
+        {importLabel}
+      </Button>
     </EmptyState>
   );
 }

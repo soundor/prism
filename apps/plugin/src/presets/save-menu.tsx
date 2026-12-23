@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { presets } from 'soundor:presets';
 
 import { IconButton } from '../app/icon-button';
-import { FailureDialog } from './failure-dialog';
+import { FailureDialog, type Failure } from './failure-dialog';
+import { exportLabel, exportPreset } from './files';
 import { errorMessage, revertPreset, useSelectedPreset } from './library';
 import { SaveAsDialog } from './save-as-dialog';
 
@@ -16,7 +17,7 @@ const MENU_WIDTH = 244;
 export function SaveMenu() {
   const [open, setOpen] = useState(false);
   const [savingAs, setSavingAs] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   return (
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -28,12 +29,7 @@ export function SaveMenu() {
         </DropdownMenu.Content>
       </DropdownMenu>
       <SaveAsDialog open={savingAs} onClose={() => setSavingAs(false)} />
-      <FailureDialog
-        failure={
-          failure === null ? null : { title: 'The preset could not be saved', message: failure }
-        }
-        onClose={() => setFailure(null)}
-      />
+      <FailureDialog failure={failure} onClose={() => setFailure(null)} />
     </>
   );
 }
@@ -57,7 +53,7 @@ function SaveMenuItems({
   onFailure,
 }: {
   onSaveAs: () => void;
-  onFailure: (message: string) => void;
+  onFailure: (failure: Failure) => void;
 }) {
   const theme = useTheme();
   const { ref, source, name, modified } = useSelectedPreset();
@@ -70,7 +66,18 @@ function SaveMenuItems({
           ? `Overwrites “${name}”`
           : 'No unsaved changes';
   const save = () => {
-    if (ref) presets.overwrite(ref).catch((reason) => onFailure(errorMessage(reason)));
+    if (!ref) return;
+    presets
+      .overwrite(ref)
+      .catch((reason) =>
+        onFailure({ title: 'The preset could not be saved', message: errorMessage(reason) }),
+      );
+  };
+  const exportSaved = () => {
+    if (!ref) return;
+    exportPreset(ref).catch((reason) =>
+      onFailure({ title: 'The preset could not be exported', message: errorMessage(reason) }),
+    );
   };
   return (
     <>
@@ -80,6 +87,7 @@ function SaveMenuItems({
       <Text
         accessible={false}
         numberOfLines={1}
+        ellipsizeMode="tail"
         style={[
           textStyle(theme, 'caption', theme.color.textMuted),
           { paddingHorizontal: theme.spacing.spaceMd, paddingBottom: theme.spacing.spaceXs },
@@ -88,6 +96,14 @@ function SaveMenuItems({
         {effect}
       </Text>
       <Menu.Item onPress={onSaveAs}>Save as new preset…</Menu.Item>
+      <Menu.Divider />
+      <Menu.Item
+        disabled={source === null}
+        hint={modified ? 'Without your unsaved changes' : undefined}
+        onPress={exportSaved}
+      >
+        {exportLabel}
+      </Menu.Item>
       {source !== null && modified && (
         <>
           <Menu.Divider />

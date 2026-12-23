@@ -104,7 +104,12 @@ export function PresetList({
       itemMenu={(item) => {
         const preset = byKey.get(item.id)!;
         return (
-          <PresetActions preset={preset} loadState={loadStateOf(preset)} onAction={onAction} />
+          <PresetActions
+            preset={preset}
+            loadState={loadStateOf(preset)}
+            favorite={isFavorite(item.id)}
+            onAction={onAction}
+          />
         );
       }}
       styles={{
@@ -140,6 +145,7 @@ export function PresetList({
             <Text
               accessible={false}
               numberOfLines={1}
+              ellipsizeMode="tail"
               style={[
                 textStyle(theme, 'body', color),
                 { flex: 1, minWidth: 0, fontWeight: isLoaded ? 'bold' : 'normal' },

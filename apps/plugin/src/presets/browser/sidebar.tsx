@@ -1,6 +1,7 @@
 import { Button, Divider, SelectableList } from '@soundor/components';
 import { textStyle, useTheme } from '@soundor/components/theme';
 import {
+  Download,
   FolderOpen,
   List,
   Lock,
@@ -14,6 +15,7 @@ import { Text, View } from '@soundor/react';
 import { useMemo } from 'react';
 import { environment } from 'soundor:host';
 
+import { importLabel } from '../files';
 import { libraryNames, type LibraryId } from './filter';
 
 const WIDTH = 176;
@@ -31,12 +33,14 @@ export function Sidebar({
   counts,
   onLibrary,
   onSaveAs,
+  onImport,
   onReveal,
 }: {
   library: LibraryId;
   counts: Record<LibraryId, number>;
   onLibrary: (library: LibraryId) => void;
   onSaveAs: () => void;
+  onImport: () => void;
   onReveal: () => void;
 }) {
   const theme = useTheme();
@@ -108,6 +112,7 @@ export function Sidebar({
       <View style={{ flex: 1 }} />
       <Divider orientation="horizontal" length={WIDTH - 24} style={{ margin: 4 }} />
       <SideButton icon={Save} label="Save current as…" onPress={onSaveAs} />
+      <SideButton icon={Download} label={importLabel} onPress={onImport} />
       {environment.format !== 'web' && (
         <SideButton icon={FolderOpen} label="Open presets folder" onPress={onReveal} />
       )}

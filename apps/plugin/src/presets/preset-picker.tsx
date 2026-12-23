@@ -117,7 +117,11 @@ function PresetField(trigger: Pick<ButtonProps, 'ref' | 'onPress' | 'accessibili
           <Text style={[textStyle(theme, 'technical'), { width: SOURCE_WIDTH }]}>
             {(source ?? 'unsaved').toUpperCase()}
           </Text>
-          <Text numberOfLines={1} style={[textStyle(theme, 'button'), { flex: 1, minWidth: 0 }]}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[textStyle(theme, 'button'), { flex: 1, minWidth: 0 }]}
+          >
             {name}
           </Text>
           {modified && (
