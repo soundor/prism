@@ -1,6 +1,7 @@
 //! How much of one CPU core Prism takes at its heaviest: 24 steep bands, all
 //! gliding, at 192 kHz in stereo, with the analyzer and the spectrogram at
-//! the largest FFT. Ignored by default; run it optimized:
+//! the largest FFT, first with Auto Gain off and then on, measuring without
+//! end. Ignored by default; run it optimized:
 //!
 //! ```sh
 //! pnpm bench:rust
@@ -19,6 +20,23 @@ const SECONDS: usize = 10;
 #[test]
 #[ignore = "a benchmark: run with `pnpm bench:rust`"]
 fn heaviest_load() {
+    // The best of a few runs each: what else the machine does only adds time.
+    let best = |auto_gain| {
+        (0..3)
+            .map(|_| load(auto_gain))
+            .fold(f64::INFINITY, f64::min)
+    };
+    let (off, on) = (best(false), best(true));
+    println!(
+        "192 kHz stereo: {:.1} % of one core, {:.1} % with Auto Gain",
+        off * 100.0,
+        on * 100.0
+    );
+    assert!(on < 0.5, "{:.1} % of one core", on * 100.0);
+}
+
+/// The part of one core the heaviest settings take.
+fn load(auto_gain: bool) -> f64 {
     let mut processor = TestProcessor::<PluginProcessor>::new()
         .sample_rate(RATE)
         .block_size(BLOCK)
@@ -32,6 +50,7 @@ fn heaviest_load() {
         processor.set_parameter(&band("Channel"), (slot % 5) as f64);
         processor.set_parameter(&band("Gain"), 3.0);
     }
+    processor.set_parameter("autoGain", f64::from(u8::from(auto_gain)));
     let controller = TestController::<PluginController>::for_processor(&processor);
     for (field, json) in [
         ("analyzerFftSize", "\"fft16384\""),
@@ -57,11 +76,5 @@ fn heaviest_load() {
         }
         processor.process(&[&input, &input]);
     }
-    let elapsed = start.elapsed().as_secs_f64();
-    let load = elapsed / SECONDS as f64;
-    println!(
-        "{SECONDS} s of 192 kHz stereo in {elapsed:.3} s: {:.1} % of one core",
-        load * 100.0
-    );
-    assert!(load < 0.5, "{:.1} % of one core", load * 100.0);
+    start.elapsed().as_secs_f64() / SECONDS as f64
 }

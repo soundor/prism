@@ -61,6 +61,21 @@ impl Gain {
         self.target = 10f64.powf(decibels / 20.0);
     }
 
+    /// Heads for `target`, a linear gain.
+    pub(super) fn set_linear(&mut self, target: f64) {
+        self.target = target;
+    }
+
+    /// Goes to its target at once.
+    pub(super) fn settle(&mut self) {
+        self.value = self.target;
+    }
+
+    /// Where it is, in dB.
+    pub(super) fn decibels(&self) -> f64 {
+        20.0 * self.value.log10()
+    }
+
     #[inline]
     pub(super) fn next(&mut self) -> f64 {
         if self.value != self.target {

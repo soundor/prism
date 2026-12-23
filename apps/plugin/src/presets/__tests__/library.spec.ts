@@ -73,7 +73,9 @@ test('a project saved before schema versions restores its EQ, A/B and view setti
   expect(parameters.band1Active.get()).toBe(true);
   expect(parameters.band1Frequency.get()).toBe(240);
   expect(state.compareSide.get()).toBe('b');
-  expect(state.compareOther.get()).toEqual(other);
+  // Saved before Auto Gain, both sides have it off.
+  expect(state.compareOther.get()).toEqual({ ...other, autoGain: false });
+  expect(parameters.autoGain.get()).toBe(false);
   expect(state.displayRange.get()).toBe('db24');
   expect(state.showKeyboard.get()).toBe(true);
 });

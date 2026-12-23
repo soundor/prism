@@ -52,7 +52,7 @@ With several bands selected, it shows the values they share and **Mixed** for th
 
 The preset menu at the top holds the factory presets: Init, Vocal Presence, Kick Tighten, Gentle Master and Rumble Cleanup. The arrows on either side of the name step through all presets. A dot after the name means you have changed the preset. Loading one keeps your view settings and the global Bypass setting.
 
-The save button beside it keeps your settings as a preset of your own. **Save as new preset…** asks for a name, **Save** updates the user preset you have loaded, and **Revert to saved** drops your changes. Factory presets are read-only. A preset holds the bands and the input and output gain of the A/B side you are on. Your presets are listed under User in the menu. The plugin stores them as `.prism` files in `Documents/Soundor/Soundor Prism/Presets`; the web version stores them in your browser.
+The save button beside it keeps your settings as a preset of your own. **Save as new preset…** asks for a name, **Save** updates the user preset you have loaded, and **Revert to saved** drops your changes. Factory presets are read-only. A preset holds the bands, the input and output gain and the [Auto Gain](#auto-gain) switch of the A/B side you are on. Your presets are listed under User in the menu. The plugin stores them as `.prism` files in `Documents/Soundor/Soundor Prism/Presets`; the web version stores them in your browser.
 
 The **preset browser**, opened by the button beside the save button, shows every preset with its EQ curve. Search by name, or pick **Factory**, **User** or **Favorites** on the left. Click a preset to see it; double-click it or press Enter to load it. Right-click one, or use the **…** button, to star, duplicate or export it, and to rename, overwrite or delete one of your own. Deleting and overwriting cannot be undone.
 
@@ -75,7 +75,24 @@ Undo and redo cover every edit, and a drag is one step.
 
 ## Input and output
 
-The **IN** and **OUT** fields beside the graph trim the level by up to ±24 dB. The output meter shows each channel's peak level after the EQ and output gain (a mono track shows its one channel on both sides). Its clip indicators light at 0 dBFS and stay lit until you click them.
+The **IN** and **OUT** fields beside the graph trim the level by up to ±24 dB. The output meter shows each channel's peak level after the EQ, Auto Gain and output gain (a mono track shows its one channel on both sides). Its clip indicators light at 0 dBFS and stay lit until you click them.
+
+### Auto Gain
+
+Boosting makes a sound louder and cutting makes it quieter, and louder tends to seem better. Auto Gain, the **AUTO** button under the **OUT** field, makes up for that, so you can judge the tone rather than the level. Turn it on and shape the sound as usual: the reading under the button is the gain it applies at the moment, for example −2.4 dB. The reading is a dash while Auto Gain is off.
+
+It is separate from the output gain. **OUT** is yours to set, and Auto Gain never moves it: Auto Gain comes right after the EQ, and the output gain after that. Neither the **IN** nor the **OUT** gain changes what Auto Gain does.
+
+Your DAW can automate Auto Gain, as **Auto Gain** in the plugin's parameters, and the bands can be automated while it is on. Both glide, without clicks. It is saved with your project, in presets, and for A and B separately. It is off by default, in the factory presets, and in projects and presets saved before Prism had it.
+
+Auto Gain is an estimate, worked out from the EQ's response and not measured from your audio. It holds still while your settings do, never pumps, and adds no latency. What it keeps equal is the power of pink noise from 20 Hz to 20 kHz, whose balance is roughly that of a full mix, so:
+
+- A sound that lives in one part of the spectrum can still end up louder or quieter. Boost a bass at 80 Hz, and Auto Gain takes back what that boost adds to a full mix, which is less than it adds to the bass.
+- For bands on the left, right, mid or side, it assumes the left and right channels are equally loud and unrelated. On a nearly mono track, a side band changes less than Auto Gain allows for. Both channels always get the same gain, so the stereo balance is kept.
+- Equal power is not exactly equal loudness. Trust your ears, and use **OUT** for the rest.
+- It turns up by 12 dB at most, and down by 48 dB, whatever the EQ takes out or adds.
+
+While a band is soloed or Prism is bypassed, Auto Gain is suspended and reads 0.0 dB.
 
 ## Theme
 

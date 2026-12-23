@@ -1,4 +1,7 @@
-//! The part of the signal a band filters, and running a filter over it.
+//! The part of the signal a band filters: running a filter over it, and what
+//! that does to its power.
+
+use rustfft::num_complex::Complex64;
 
 use crate::filter::{Design, State};
 
@@ -72,5 +75,73 @@ pub(super) fn route(
             };
             (mid + side, mid - side)
         }
+    }
+}
+
+/// What bands in series do to one frequency, each filtering its own part of
+/// the signal as [`route`] does: which ones come first matters once left or
+/// right bands meet mid or side ones.
+pub(super) struct Transfer {
+    /// The left and right output, for each of the inputs it is measured with.
+    outputs: [[Complex64; 2]; 2],
+    /// The power of the bands on both channels, which commute with the rest.
+    common: f64,
+    mono: bool,
+}
+
+impl Transfer {
+    /// No bands yet. A stereo signal is measured with the left and the right
+    /// input apart, their powers adding up as those of unrelated signals do;
+    /// a mono one with the same input in both.
+    pub(super) fn new(mono: bool) -> Self {
+        let (zero, one) = (Complex64::ZERO, Complex64::ONE);
+        Self {
+            outputs: if mono {
+                [[one, one], [zero, zero]]
+            } else {
+                [[one, zero], [zero, one]]
+            },
+            common: 1.0,
+            mono,
+        }
+    }
+
+    /// Adds a band whose filter has the response `h`.
+    #[inline]
+    pub(super) fn apply(&mut self, channel: Channel, h: Complex64) {
+        if channel == Channel::Stereo {
+            self.common *= h.norm_sqr();
+            return;
+        }
+        for [left, right] in &mut self.outputs {
+            match channel {
+                Channel::Stereo => {}
+                Channel::Left => *left *= h,
+                Channel::Right => *right *= h,
+                Channel::Mid | Channel::Side => {
+                    let mut mid = (*left + *right) * 0.5;
+                    let mut side = (*left - *right) * 0.5;
+                    if channel == Channel::Mid {
+                        mid *= h;
+                    } else {
+                        side *= h;
+                    }
+                    (*left, *right) = (mid + side, mid - side);
+                }
+            }
+        }
+    }
+
+    /// The output's power over the input's. A mono signal comes out of the
+    /// left channel.
+    pub(super) fn power(&self) -> f64 {
+        let [a, b] = &self.outputs;
+        self.common
+            * if self.mono {
+                a[0].norm_sqr()
+            } else {
+                let sum = a[0].norm_sqr() + a[1].norm_sqr() + b[0].norm_sqr() + b[1].norm_sqr();
+                0.5 * sum
+            }
     }
 }

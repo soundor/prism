@@ -2,9 +2,10 @@
 //! with.
 
 use fundsp::svf::SvfCoefs;
+use rustfft::num_complex::Complex64;
 
 use super::shape::{FilterType, Shape};
-use super::stage::Stage;
+use super::stage::{Stage, Tone};
 
 /// A cut's steepest slope, 48 dB/oct, takes four second-order stages.
 pub const MAX_STAGES: usize = 4;
@@ -34,19 +35,26 @@ pub struct Design {
     pub(super) count: usize,
 }
 
+impl Default for Design {
+    /// No stages: the signal as it is.
+    fn default() -> Self {
+        Self {
+            stages: [Stage::OnePole {
+                g: 0.0,
+                high: false,
+            }; MAX_STAGES],
+            count: 0,
+        }
+    }
+}
+
 impl Design {
     /// Designs `shape` for `sample_rate`.
     pub fn new(shape: &Shape, sample_rate: f64) -> Self {
         let f = shape.frequency.clamp(1.0, sample_rate * NYQUIST_LIMIT);
         let q = shape.q.max(1e-3);
         let amplitude = 10f64.powf(shape.gain / 20.0);
-        let mut design = Self {
-            stages: [Stage::OnePole {
-                g: 0.0,
-                high: false,
-            }; MAX_STAGES],
-            count: 0,
-        };
+        let mut design = Self::default();
         let mut push = |stage| {
             design.stages[design.count] = stage;
             design.count += 1;
@@ -99,14 +107,44 @@ impl Design {
 
     /// The response at `frequency` Hz, for `sample_rate`: (dB, radians).
     pub fn response(&self, frequency: f64, sample_rate: f64) -> (f64, f64) {
-        let w = std::f64::consts::TAU * frequency / sample_rate;
+        let tone = Tone::new(std::f64::consts::TAU * frequency / sample_rate);
         let (mut decibels, mut phase) = (0.0, 0.0);
         for stage in &self.stages[..self.count] {
-            let (re, im) = stage.response(w);
-            decibels += 10.0 * (re * re + im * im).max(1e-18).log10();
-            phase += im.atan2(re);
+            let response = stage.response(&tone);
+            decibels += 10.0 * response.norm_sqr().max(1e-18).log10();
+            phase += response.arg();
         }
         (decibels, phase)
+    }
+
+    /// The response at `tone`, as a complex number: what
+    /// [`response`](Self::response) gives, without its logarithms.
+    #[inline]
+    pub fn transfer(&self, tone: &Tone) -> Complex64 {
+        self.stages[..self.count]
+            .iter()
+            .map(|stage| stage.response(tone))
+            .product()
+    }
+
+    /// How many stages it runs.
+    pub fn stages(&self) -> usize {
+        self.count
+    }
+
+    /// Where its sharpest stage resonates, as `tan(w / 2)`, and that one's Q:
+    /// zero when none does.
+    pub fn resonance(&self) -> (f64, f64) {
+        self.stages[..self.count].iter().map(Stage::resonance).fold(
+            (0.0, 0.0),
+            |sharpest, stage| {
+                if stage.1 > sharpest.1 {
+                    stage
+                } else {
+                    sharpest
+                }
+            },
+        )
     }
 
     /// Runs one sample through the stages, with `state` as their memory.

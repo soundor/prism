@@ -12,15 +12,21 @@ import {
 } from '../bands/catalog';
 import { readSlot } from '../bands/use-bands';
 
-/** What a preset, or one side of A/B, holds: every band slot and the two gains. */
+/** What a preset, or one side of A/B, holds: every band slot, the two gains and Auto Gain. */
 export interface Setup {
   /** By slot, from slot 1; a slot left out has the default band. */
   bands: readonly BandSettings[];
   inputGain: number;
   outputGain: number;
+  autoGain: boolean;
 }
 
-export const defaultSetup: Setup = { bands: [], inputGain: 0, outputGain: 0 };
+export const defaultSetup: Setup = {
+  bands: [],
+  inputGain: 0,
+  outputGain: 0,
+  autoGain: false,
+};
 
 /** The current settings, as the state stores them: with a `solo` that is no longer read. */
 export function captureSetup(): CompareSnapshot {
@@ -31,6 +37,7 @@ export function captureSetup(): CompareSnapshot {
     }),
     inputGain: parameters.inputGain.get(),
     outputGain: parameters.outputGain.get(),
+    autoGain: parameters.autoGain.get(),
   };
 }
 
@@ -45,6 +52,7 @@ export function applySetup(setup: Setup) {
   }
   for (const gain of ['inputGain', 'outputGain'] as const)
     if (parameters[gain].get() !== setup[gain]) parameters[gain].set(setup[gain]);
+  if (parameters.autoGain.get() !== setup.autoGain) parameters.autoGain.set(setup.autoGain);
 }
 
 /** A preset's own values, read without loading it. */
@@ -62,5 +70,7 @@ export function presetSetup(ref: PresetRef): Setup {
     }),
     inputGain: gain(values['inputGain']),
     outputGain: gain(values['outputGain']),
+    // A preset saved before Auto Gain has none, and plays with it off.
+    autoGain: values['autoGain'] === true,
   };
 }

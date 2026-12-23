@@ -158,6 +158,7 @@ fn automating_everything_at_once_stays_finite_and_bounded() {
             0 => processor.set_parameter("bypass", random.below(2)),
             1 => processor.set_parameter("inputGain", 48.0 * random.next() - 24.0),
             2 => processor.set_parameter("outputGain", 48.0 * random.next() - 24.0),
+            4 => processor.set_parameter("autoGain", random.below(2)),
             3 => processor.state_mut().solo_band = random.below(BANDS + 2) as u8,
             _ => {}
         }
