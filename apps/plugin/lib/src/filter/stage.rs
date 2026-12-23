@@ -3,6 +3,36 @@
 //! sample, and its response.
 
 use fundsp::svf::SvfCoefs;
+use rustfft::num_complex::Complex64;
+
+/// A frequency to take a response at, with the sines and cosines that takes.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Tone {
+    /// z^-1 and z^-2 on the unit circle.
+    z1: (f64, f64),
+    z2: (f64, f64),
+}
+
+impl Tone {
+    /// The frequency of `w` radians per sample.
+    pub fn new(w: f64) -> Self {
+        Self::from_cos_sin(w.cos(), w.sin())
+    }
+
+    /// The frequency whose `tan(w / 2)` is `t`: a filter's prewarped `g`, for
+    /// the one it is centred on.
+    pub fn from_half_tangent(t: f64) -> Self {
+        let d = 1.0 + t * t;
+        Self::from_cos_sin((1.0 - t * t) / d, 2.0 * t / d)
+    }
+
+    fn from_cos_sin(cos: f64, sin: f64) -> Self {
+        Self {
+            z1: (cos, -sin),
+            z2: (cos * cos - sin * sin, -2.0 * sin * cos),
+        }
+    }
+}
 
 /// One stage's coefficients.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,12 +100,19 @@ impl Stage {
         }
     }
 
-    /// The stage's response at `w` radians per sample, as a complex number
-    /// `(re, im)`.
-    pub(super) fn response(&self, w: f64) -> (f64, f64) {
-        // z^-1 and z^-2 on the unit circle.
-        let z1 = (w.cos(), -w.sin());
-        let z2 = ((2.0 * w).cos(), -(2.0 * w).sin());
+    /// The frequency the stage resonates at, as `tan(w / 2)`, and its Q.
+    /// A first-order one doesn't, so its Q is zero.
+    pub(super) fn resonance(&self) -> (f64, f64) {
+        match *self {
+            Self::Svf { g, k, .. } => (g, 1.0 / k),
+            Self::OnePole { g, .. } => (g, 0.0),
+        }
+    }
+
+    /// The stage's response at `tone`.
+    #[inline]
+    pub(super) fn response(&self, tone: &Tone) -> Complex64 {
+        let Tone { z1, z2 } = *tone;
         match *self {
             Self::Svf { coefs, g, k } => {
                 // The SVF's outputs as biquads over a shared denominator:
@@ -134,7 +171,8 @@ impl Stage {
 }
 
 /// Complex division, `n / d`.
-fn divide(n: (f64, f64), d: (f64, f64)) -> (f64, f64) {
+#[inline]
+fn divide(n: (f64, f64), d: (f64, f64)) -> Complex64 {
     let m = d.0 * d.0 + d.1 * d.1;
-    ((n.0 * d.0 + n.1 * d.1) / m, (n.1 * d.0 - n.0 * d.1) / m)
+    Complex64::new((n.0 * d.0 + n.1 * d.1) / m, (n.1 * d.0 - n.0 * d.1) / m)
 }

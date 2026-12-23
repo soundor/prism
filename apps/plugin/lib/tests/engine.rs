@@ -14,6 +14,7 @@ struct Block {
     bands: [BandParameters; BANDS],
     solo_band: u8,
     bypass: bool,
+    auto_gain: bool,
     input_gain: f64,
     output_gain: f64,
 }
@@ -24,6 +25,7 @@ impl Default for Block {
             bands: [BandParameters::default(); BANDS],
             solo_band: 0,
             bypass: false,
+            auto_gain: false,
             input_gain: 0.0,
             output_gain: 0.0,
         }
@@ -69,12 +71,13 @@ fn render(
             bands: &block.bands,
             solo_band: block.solo_band,
             bypass: block.bypass,
+            auto_gain: block.auto_gain,
             input_gain: block.input_gain,
             output_gain: block.output_gain,
         }
     }
     let first = at(0);
-    let mut engine = Engine::new(RATE, &settings(&first));
+    let mut engine = Engine::new(RATE, right.is_none(), &settings(&first));
     let mut l = left.to_vec();
     let mut r = right.map(<[f32]>::to_vec);
     for (index, start) in (0..left.len()).step_by(BLOCK).enumerate() {

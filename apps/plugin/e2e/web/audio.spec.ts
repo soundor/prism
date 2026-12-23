@@ -89,6 +89,29 @@ test('output gain changes the level', async ({ page }) => {
   await expectLevel(page, TONE_DBFS - 3);
 });
 
+test('Auto Gain takes back what a band adds, and shows how much', async ({ page }) => {
+  await play(page, '1 kHz sine');
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await enter(page, 'Gain', '12');
+  await expectLevel(page, TONE_DBFS + 12);
+
+  const toggle = page.getByRole('button', { name: 'Auto Gain', exact: true });
+  await expect(page.getByLabel('Auto Gain compensation: off')).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const reading = page.getByLabel(/^Auto Gain compensation: −\d/);
+  await expect(reading).toBeVisible();
+  const shown = (await reading.getAttribute('aria-label'))!;
+  const compensation = -Number(/−([\d.]+) dB/.exec(shown)![1]);
+  expect(compensation).toBeLessThan(-1);
+  await expectLevel(page, TONE_DBFS + 12 + compensation);
+
+  await enter(page, 'Output gain', '-6');
+  await expectLevel(page, TONE_DBFS + 6 + compensation);
+  await toggle.click();
+  await expectLevel(page, TONE_DBFS + 6);
+});
+
 test('A and B each keep what they do to the audio', async ({ page }) => {
   await play(page, '1 kHz sine');
   await page.getByRole('button', { name: 'Add band' }).click();

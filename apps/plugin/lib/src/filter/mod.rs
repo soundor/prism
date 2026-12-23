@@ -24,3 +24,4 @@ mod stage;
 pub use design::{Design, MAX_STAGES, NEUTRAL_Q, State};
 pub use ramp::Ramp;
 pub use shape::{FilterType, Shape, Slope};
+pub use stage::Tone;

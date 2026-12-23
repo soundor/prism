@@ -259,3 +259,29 @@ test('a 0.1.0 session restores both A/B setups without restoring legacy solo', a
   await plugin.getByRole('radio', { name: 'A', exact: true }).click();
   expect(await gainAt(plugin, 1000)).toBeCloseTo(4, 1);
 });
+
+test('Auto Gain follows the bands, the editor and the host, beside the output gain', async () => {
+  const plugin = await open();
+  const toggle = plugin.getByRole('togglebutton', { name: 'Auto Gain', exact: true });
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await enter(plugin, 'Gain', '12');
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(12, 1);
+  await expect(plugin.getByText('— dB', { exact: true })).toBeVisible();
+
+  await toggle.click();
+  await expect(plugin.parameter('Auto Gain')).toHaveNormalizedValue(1);
+  const matched = await gainAt(plugin, 1000);
+  expect(matched).toBeLessThan(11);
+  // The reading is what the processor took off.
+  const reading = `−${(12 - matched).toFixed(1)} dB`;
+  await expect(plugin.getByText(reading, { exact: true })).toBeVisible();
+
+  await enter(plugin, 'Output gain', '-6');
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(matched - 6, 1);
+  await expect(plugin.getByText(reading, { exact: true })).toBeVisible();
+
+  await plugin.parameter('Auto Gain').set({ plain: 0 });
+  await expect(toggle).not.toBeChecked();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
+  expect((await plugin.parameter('Output gain').get()).plain).toBeCloseTo(-6, 3);
+});

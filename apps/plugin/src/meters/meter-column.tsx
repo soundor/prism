@@ -1,16 +1,20 @@
 import {
   LevelMeter,
+  Toggle,
+  Tooltip,
   ValueField,
   type LevelMeterSourceLevels,
   type PlotSource,
+  type ToggleProps,
 } from '@soundor/components';
 import { darkTheme, textStyle, ThemeProvider, useTheme } from '@soundor/components/theme';
-import { Text, View, useNativeStream } from '@soundor/react';
+import { Text, View, useNativeStream, useParameter } from '@soundor/react';
 import { streams } from 'soundor:native';
 import { parameters } from 'soundor:parameters';
 
 import { GRAPH_HEIGHT, METER_WIDTH } from '../app/layout';
 import { useThemeName } from '../app/theme';
+import { useSelector, type Source } from '../utils/store';
 
 export function MeterColumn() {
   return (
@@ -26,7 +30,10 @@ export function MeterColumn() {
     >
       <Gain input />
       <StereoMeter />
-      <Gain input={false} />
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <Gain input={false} />
+        <AutoGain />
+      </View>
     </View>
   );
 }
@@ -45,6 +52,48 @@ function Gain({ input }: { input: boolean }) {
         accessibilityLabel={input ? 'Input gain' : 'Output gain'}
         parameter={input ? parameters.inputGain : parameters.outputGain}
       />
+    </View>
+  );
+}
+
+const compensation: Source<number | undefined> = {
+  get: streams.compensation.get,
+  subscribe: (listener) => streams.compensation.subscribe(() => listener()),
+};
+/** −2.4 dB, as the processor applies it; no sign on what rounds to nothing. */
+function formatCompensation(decibels: number | undefined): string {
+  const size = Math.abs(decibels ?? 0).toFixed(1);
+  return `${size === '0.0' ? '' : decibels! > 0 ? '+' : '−'}${size} dB`;
+}
+
+/** As wide as the gain field above it. */
+const AUTO_GAIN_STYLES: ToggleProps['styles'] = {
+  root: { width: METER_WIDTH - 2, paddingHorizontal: 0 },
+};
+
+/** Auto Gain's switch, and the gain it applies: a reading, not a setting. */
+function AutoGain() {
+  const theme = useTheme();
+  const on = useParameter(parameters.autoGain);
+  // Renders when the text changes, not with every block.
+  const applied = useSelector(compensation, formatCompensation);
+  return (
+    <View style={{ alignItems: 'center', gap: 3 }}>
+      <Tooltip content="Compensates for overall gain changes caused by EQ.">
+        <Toggle
+          parameter={parameters.autoGain}
+          label="Auto"
+          accessibilityLabel="Auto Gain"
+          size="sm"
+          styles={AUTO_GAIN_STYLES}
+        />
+      </Tooltip>
+      <Text
+        accessibilityLabel={`Auto Gain compensation: ${on ? applied : 'off'}`}
+        style={textStyle(theme, 'technical', on ? theme.color.text : theme.color.textMuted)}
+      >
+        {on ? applied : '— dB'}
+      </Text>
     </View>
   );
 }
@@ -88,7 +137,7 @@ function StereoMeter() {
           fallRate={24}
           peakHold={1.5}
           ticks={METER_TICKS}
-          length={362}
+          length={330}
           size="md"
         />
       </ThemeProvider>

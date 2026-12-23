@@ -183,6 +183,9 @@ export default defineSoundorConfig({
         ...decibels,
         group: 'global',
       },
+      // Takes back what the bands do to the level. The gain it applies is
+      // worked out by the processor, and is neither a parameter nor saved.
+      autoGain: { type: 'boolean', label: 'Auto Gain', default: false, group: 'global' },
       outputGain: {
         type: 'float32',
         label: 'Output gain',
@@ -211,9 +214,14 @@ export default defineSoundorConfig({
           solo: 'boolean', // Required by saved 0.1.0 A/B snapshots; no longer read.
         },
       },
-      // Everything A/B compares: the band slots and the two gains.
+      // Everything A/B compares: the band slots, the two gains and Auto Gain.
       CompareSnapshot: {
-        struct: { bands: 'Band[]', inputGain: 'float32', outputGain: 'float32' },
+        struct: {
+          bands: 'Band[]',
+          inputGain: 'float32',
+          outputGain: 'float32',
+          autoGain: 'boolean', // Off in snapshots saved before it: a missing member is false.
+        },
       },
       // What an audition in the preset browser puts back when it ends.
       Audition: { struct: { setup: 'CompareSnapshot', soloBand: 'uint8' } },
@@ -270,6 +278,9 @@ export default defineSoundorConfig({
       // The output's peak level per channel (left, right), in dBFS, held
       // over the last 50 ms so that a frame of the editor misses none.
       outputLevels: { type: 'buffer<float32>', maxLength: 2 },
+      // The gain Auto Gain applies now, in dB: 0 while it is off, paused by a
+      // solo, or bypassed.
+      compensation: { type: 'float32' },
       // The spectrum as it is drawn, in dBFS at each of the graph's 320 grid
       // frequencies: before the EQ, after it, then the latter's held peaks.
       spectrum: { type: 'buffer<float32>', maxLength: 960 },

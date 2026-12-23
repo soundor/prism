@@ -13,6 +13,7 @@ fn settings<'a>(p: &Parameters, solo_band: u8, bands: &'a [BandParameters; BANDS
         bands,
         solo_band,
         bypass: p.bypass,
+        auto_gain: p.auto_gain,
         input_gain: f64::from(p.input_gain),
         output_gain: f64::from(p.output_gain),
     }
@@ -33,6 +34,7 @@ impl Processor for PluginProcessor {
         let bands = band_parameters(ctx.params);
         self.engine = Some(Engine::new(
             ctx.sample_rate,
+            ctx.layout.main_output_channels() == 1,
             &settings(ctx.params, ctx.state.solo_band, &bands),
         ));
         self.meter = Some(Meter::new(ctx.sample_rate));
@@ -64,6 +66,9 @@ impl Processor for PluginProcessor {
             measured = analyzer.capture_post(left, right.as_deref(), ctx.transport.playing);
         }
         ctx.streams.output_levels.publish(&meter.levels());
+        ctx.streams
+            .compensation
+            .publish(engine.compensation() as f32);
         if measured.spectrum {
             let spectrum = ctx.streams.spectrum.buffer_mut();
             if spectrum.len() >= SPECTRUM_LENGTH {
