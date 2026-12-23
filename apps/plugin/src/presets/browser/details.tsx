@@ -68,7 +68,12 @@ export function PresetDetails({
                 />
               </DropdownMenu.Trigger>
               <DropdownMenu.Content side="top" align="end">
-                <PresetActions preset={preset} loadState={loadState} onAction={onAction} />
+                <PresetActions
+                  preset={preset}
+                  loadState={loadState}
+                  favorite={favorite}
+                  onAction={onAction}
+                />
               </DropdownMenu.Content>
             </DropdownMenu>
           </View>
@@ -97,7 +102,7 @@ function Summary({ preset, edited }: { preset: Preset; edited: boolean }) {
       <Text style={textStyle(theme, 'section')}>EQ CURVE</Text>
       <CurvePreview name={preset.name} bands={bands} />
       <View style={{ gap: 3 }}>
-        <Text numberOfLines={2} style={textStyle(theme, 'title')}>
+        <Text numberOfLines={2} ellipsizeMode="tail" style={textStyle(theme, 'title')}>
           {preset.name}
         </Text>
         <Text style={textStyle(theme, 'caption')}>{`${kind} · ${count}`}</Text>

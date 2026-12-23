@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
 
 // Room for the editor at 100 %: the web host shrinks it to fit a smaller page.
@@ -213,6 +215,35 @@ test('a saved preset is there again after a reload', async ({ page }) => {
   await page.getByRole('menuitemcheckbox', { name: 'My EQ' }).click();
   await expect(preset).toHaveAccessibleName('Preset: My EQ, user');
   await expect(marker(page, 'Band 1, Bell')).toBeVisible();
+});
+
+test('a preset is downloaded as a file, and imported from one', async ({ page }) => {
+  await header(page).getByRole('button', { name: 'Next preset' }).click();
+  await header(page).getByRole('button', { name: 'Save preset' }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Download preset file' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('Vocal Presence.prism');
+  const buffer = await readFile(await download.path());
+
+  await header(page).getByRole('button', { name: 'Open preset browser', exact: true }).click();
+  const browser = page.getByRole('dialog', { name: 'Presets' });
+  const choosing = page.waitForEvent('filechooser');
+  await browser.getByRole('button', { name: 'Import from file…' }).click();
+  const files = ['one.prism', 'two.prism'].map((name) => ({
+    name,
+    mimeType: 'application/json',
+    buffer,
+  }));
+  await (await choosing).setFiles(files);
+  await expect(
+    browser.getByRole('option', { name: 'Vocal Presence 2', exact: true }),
+  ).toBeVisible();
+  await browser.getByRole('option', { name: 'Vocal Presence 3', exact: true }).dblclick();
+  await expect(header(page).getByRole('button', { name: /^Preset:/ })).toHaveAccessibleName(
+    'Preset: Vocal Presence 3, user',
+  );
+  await expect(marker(page, 'Band 1, Low cut')).toBeVisible();
 });
 
 test('the preset browser searches, stars, auditions and loads presets', async ({ page }) => {

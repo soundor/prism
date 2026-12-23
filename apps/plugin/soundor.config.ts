@@ -18,6 +18,7 @@ import {
   slopes,
   type BandSettings,
 } from './src/bands/catalog';
+import { PRESET_EXTENSION } from './src/presets/extension';
 import { factoryPresets } from './factory-presets';
 
 // Host-facing text. The UI formats values itself (true minus signs, signed
@@ -277,8 +278,7 @@ export default defineSoundorConfig({
       spectrogram: { type: 'buffer<float32>', maxLength: 192 },
     },
   },
-  // Do not change once released: files with another extension are not listed.
-  userPresets: { extension: '.prism' },
+  userPresets: { extension: PRESET_EXTENSION },
   presets: factoryPresets.map(({ id, name, bands }) => ({
     id,
     name,

@@ -1,12 +1,17 @@
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { launchPlugin, rms, sine, type Vst3Plugin as Plugin } from '@soundor/vitest-e2e';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 
 // The editor and the audio together: the Debug build in Soundor's VST3 host,
 // its native editor open and driven as a user in a DAW would. Build it first
 // with `pnpm build:vst3:debug`; on Linux the editor needs a display
 // (`xvfb-run`).
 
-const open = () => launchPlugin({ sampleRate: 48_000, blockSize: 512 });
+const open = (env?: Record<string, string>) =>
+  launchPlugin({ sampleRate: 48_000, blockSize: 512, ...(env && { env }) });
 
 /** What the plugin does to a sine at `frequency`, in dB, once settled. */
 async function gainAt(plugin: Plugin, frequency: number) {
@@ -102,6 +107,56 @@ test('an audition reaches the processor, and an editor closed during one brings 
   expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
   expect(Math.abs(await gainAt(plugin, 20))).toBeLessThan(0.2);
 });
+
+/** A folder of the test's own, removed after it. */
+async function temporaryFolder() {
+  const folder = await mkdtemp(join(tmpdir(), 'prism-e2e-'));
+  onTestFinished(() => rm(folder, { recursive: true, force: true }));
+  return folder;
+}
+
+test('a preset is exported to the file the user chooses', async () => {
+  const path = join(await temporaryFolder(), 'Mine.prism');
+  const plugin = await open();
+  await plugin.getByRole('button', { name: 'Previous preset', exact: true }).click();
+  await plugin.getByRole('button', { name: 'Save preset', exact: true }).click();
+  await plugin.answerFileWindow(path);
+  await plugin.getByRole('menuitem', { name: 'Export…', exact: true }).click();
+  await expect
+    .poll(async () => {
+      const text = await readFile(path, 'utf8').catch(() => '');
+      return text && (JSON.parse(text) as { name: string }).name;
+    })
+    .toBe('Rumble Cleanup');
+});
+
+// On Windows the presets folder cannot be moved away from the user's own.
+test.skipIf(process.platform === 'win32')(
+  'an imported preset file loads into the processor',
+  async () => {
+    const folder = await temporaryFolder();
+    const path = join(folder, 'Mine.prism');
+    const plugin = await open({ XDG_DOCUMENTS_DIR: join(folder, 'documents') });
+    await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
+    await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
+    await plugin.getByRole('button', { name: 'More actions', exact: true }).click();
+    await plugin.answerFileWindow(path);
+    await plugin.getByRole('menuitem', { name: 'Export…', exact: true }).click();
+    await expect.poll(() => readFile(path, 'utf8').catch(() => '')).not.toBe('');
+
+    await plugin.answerFileWindow([path]);
+    await plugin.getByRole('button', { name: 'Import…', exact: true }).click();
+    await plugin.getByRole('option', { name: 'Rumble Cleanup 2', exact: true }).click();
+    await plugin.getByRole('button', { name: 'Load', exact: true }).click();
+    await expect(
+      plugin.getByRole('button', { name: 'Preset: Rumble Cleanup 2, user', exact: true }),
+    ).toBeVisible();
+    expect(await gainAt(plugin, 20)).toBeLessThan(-40);
+    expect(await readdir(join(folder, 'documents/Soundor/Soundor Prism/Presets'))).toEqual([
+      'Rumble Cleanup 2.prism',
+    ]);
+  },
+);
 
 test('solo reaches the processor and pauses while the soloed band is off', async () => {
   const plugin = await open();
