@@ -22,25 +22,25 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json && tsc -p tsconfig.node.json && tsc -p tsconfig.web.json"
   },
   "dependencies": {
-    "@soundor/components": "0.12.0",
-    "@soundor/icons": "0.6.0",
-    "@soundor/react": "0.24.0",
-    "@soundor/vst3-runtime": "0.5.0",
-    "@soundor/web-runtime": "0.21.0",
+    "@soundor/components": "0.13.0",
+    "@soundor/icons": "0.7.0",
+    "@soundor/react": "0.25.0",
+    "@soundor/vst3-runtime": "0.6.0",
+    "@soundor/web-runtime": "0.22.0",
     "react": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@soundor/config": "0.24.0",
-    "@soundor/testing-library": "0.24.0",
-    "@soundor/vitest": "0.24.0",
-    "@soundor/vitest-e2e": "0.24.0",
-    "@soundor/vst3-host": "0.3.4",
+    "@soundor/config": "0.25.0",
+    "@soundor/testing-library": "0.25.0",
+    "@soundor/vitest": "0.25.0",
+    "@soundor/vitest-e2e": "0.25.0",
+    "@soundor/vst3-host": "0.3.5",
     "@types/node": "24.19.5",
     "@types/react": "19.3.0",
-    "soundor": "0.24.0",
+    "soundor": "0.25.0",
     "typescript": "7.0.2",
     "vitest": "5.1.0",
-    "vitest-environment-soundor": "0.24.0"
+    "vitest-environment-soundor": "0.25.0"
   }
 }
