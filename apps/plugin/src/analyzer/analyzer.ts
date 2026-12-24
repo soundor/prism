@@ -76,18 +76,19 @@ export function createAnalyzer() {
     setFrozen(value: boolean) {
       frozen = value;
     },
-    /** Asks the processor to analyze, and follows its spectra, until the returned function is called. */
+    /**
+     * Asks the processor to analyze, and follows its spectra until the returned
+     * function is called. The controller ends the analysis as the editor closes.
+     */
     start() {
-      const sync = () => analyze(true);
-      sync();
-      const stops = processorSettings.map((field) => field.subscribe(sync));
+      analyze();
+      const stops = processorSettings.map((field) => field.subscribe(() => analyze()));
       const latest = streams.spectrum.get();
       if (latest) show(latest);
       stops.push(streams.spectrum.subscribe((spectrum) => show(spectrum)));
       stops.push(streams.spectrogram.subscribe(showFrame));
       return () => {
         for (const stop of stops) stop();
-        analyze(false);
       };
     },
   };

@@ -19,15 +19,22 @@ impl Controller for PluginController {
     fn restored(ctx: &mut TaskContext<'_, Self>, _report: &RestoreReport) {
         ctx.state.solo_band.set(0);
     }
+
+    /// Stops the analyzer with the last editor. The editor cannot do it
+    /// itself: a DAW closes it without running its cleanup.
+    fn editor_closed(ctx: &mut TaskContext<'_, Self>, _editor: &Editor) {
+        if ctx.editor_count() == 0 {
+            ctx.processor.resources().analyzer.publish(Vec::new());
+        }
+    }
 }
 
 impl NativeMethods for PluginController {
     /// Publishes the analyzer's settings from state to the processor, which
-    /// analyzes while `enabled` and the editor shows the analyzer or the
-    /// spectrogram (see `analyzer::Settings::decode` for the layout). The
-    /// editor calls it when it opens, when a setting changes and when it
-    /// closes.
-    fn analyze(ctx: &mut TaskContext<'_, Self>, enabled: bool) {
+    /// analyzes while the editor shows the analyzer or the spectrogram (see
+    /// `analyzer::Settings::decode` for the layout). The editor calls it when
+    /// it opens and when a setting changes.
+    fn analyze(ctx: &mut TaskContext<'_, Self>) {
         let state = &ctx.state;
         let mut shown = 0;
         if state.analyzer_mode.get() != AnalyzerMode::Off {
@@ -45,7 +52,7 @@ impl NativeMethods for PluginController {
             state.analyzer_speed.get() as u32,
             state.analyzer_smoothing.get() as u32,
             state.analyzer_tilt.get().to_bits(),
-            if enabled { shown } else { 0 },
+            shown,
         ];
         ctx.processor
             .resources()

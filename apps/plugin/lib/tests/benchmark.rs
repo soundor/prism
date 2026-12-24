@@ -58,7 +58,7 @@ fn load(auto_gain: bool) -> f64 {
     ] {
         controller.host().set_state_json(field, json);
     }
-    controller.task(|ctx| PluginController::analyze(ctx, true));
+    controller.task(PluginController::analyze);
 
     let input: Vec<f32> = (0..BLOCK)
         .map(|i| ((i as f32) * 0.37).sin() * 0.3)
