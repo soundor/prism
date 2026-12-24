@@ -12,10 +12,11 @@ import { applySetup, captureSetup, presetSetup } from './setup';
 
 /** Plays the preset, or, for null, the settings from before the audition. */
 export function audition(ref: PresetRef | null) {
-  const before = state.audition.get() ?? { setup: captureSetup(), soloBand: state.soloBand.get() };
+  const before = state.audition.get() ?? { setup: captureSetup() };
   state.audition.set(before);
-  // A soloed band would play alone, whatever band the preset has there.
-  state.soloBand.set(ref ? 0 : before.soloBand);
+  // A soloed band would play alone, whatever band the preset has there. It
+  // does not come back after: the audition is saved, and a solo must not be.
+  if (ref) state.soloBand.set(0);
   applySetup(ref ? presetSetup(ref) : before.setup);
 }
 

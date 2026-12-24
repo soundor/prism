@@ -9,7 +9,6 @@ import { clearSelection } from '../bands/selection';
 export function loadPreset(preset: Preset) {
   history.transaction(`Load ${preset.name}`, () => {
     presets.load(preset.ref);
-    state.soloBand.set(0);
     // Presets don't carry A/B: a preset starts on A, with B at its defaults.
     state.compareSide.set('a');
     state.compareOther.set(null);
@@ -23,7 +22,6 @@ export function revertPreset() {
   if (!selected) return;
   history.transaction(`Revert ${name}`, () => {
     presets.load(selected);
-    state.soloBand.set(0);
   });
   clearSelection();
 }

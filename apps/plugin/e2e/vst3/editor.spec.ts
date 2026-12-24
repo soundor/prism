@@ -175,6 +175,30 @@ test('solo reaches the processor and pauses while the soloed band is off', async
   await expect(solo).toBeVisible();
 });
 
+test('solo ends with the editor or a restored project, and is not saved', async () => {
+  const plugin = await open();
+  const solo = plugin.getByRole('togglebutton', { name: 'Solo band', exact: true });
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await solo.click();
+  expect(await gainAt(plugin, 100)).toBeLessThan(-15);
+
+  // Saved while soloed, and restored into the same instance.
+  const state = await plugin.host.getState();
+  expect(new TextDecoder().decode(state.component)).not.toContain('soloBand');
+  await plugin.host.setState(state);
+  await expect(solo).not.toBeChecked();
+  expect(await gainAt(plugin, 100)).toBeCloseTo(0, 1);
+
+  await solo.click();
+  expect(await gainAt(plugin, 100)).toBeLessThan(-15);
+  await plugin.host.closeEditor();
+  expect(await gainAt(plugin, 100)).toBeCloseTo(0, 1);
+  await plugin.openEditor();
+  await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
+  await expect(plugin.getByText('SOLO · BAND 1', { exact: true })).toBeHidden();
+  expect(await gainAt(plugin, 100)).toBeCloseTo(0, 1);
+});
+
 test('undo and redo in the editor change what the processor does', async () => {
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Add band', exact: true }).click();

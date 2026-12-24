@@ -153,7 +153,7 @@ test('a project saved during an audition by an earlier release comes back with i
   testState.restore({
     version: 1,
     parameters: { band1Active: true },
-    state: { audition: { setup, soloBand: 0 } },
+    state: { audition: { setup } },
   });
   expect(state.audition.get()?.setup.autoGain).toBe(false);
   endAudition();

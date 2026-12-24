@@ -141,8 +141,6 @@ test('turns bands on and off together, solos one band, and deletes the selection
   await user.click(screen.getByLabelText('Solo band'));
   await waitFor(() => expect(state.soloBand.get()).toBe(1));
   history.undo();
-  expect(state.soloBand.get()).toBe(2);
-  history.redo();
   expect(state.soloBand.get()).toBe(1);
 
   ctrlClick(3);

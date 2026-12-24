@@ -13,6 +13,12 @@ pub struct PluginController;
 impl Controller for PluginController {
     type Local = ();
     type Shared = ();
+
+    /// Ends a solo as a project is restored under an open editor, which
+    /// keeps editor state as it is: it was for the bands from before.
+    fn restored(ctx: &mut TaskContext<'_, Self>, _report: &RestoreReport) {
+        ctx.state.solo_band.set(0);
+    }
 }
 
 impl NativeMethods for PluginController {

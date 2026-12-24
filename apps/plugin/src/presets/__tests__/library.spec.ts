@@ -39,7 +39,8 @@ test('loading a factory preset preserves the view and bypass, resets A/B, and un
   expect(presets.getSnapshot().selected).toEqual({ source: 'factory', id: 'init' });
   expect(state.compareSide.get()).toBe('b');
   expect(state.compareOther.get()?.inputGain).toBe(3);
-  expect(state.soloBand.get()).toBe(1);
+  // Solo is no part of the undo history.
+  expect(state.soloBand.get()).toBe(0);
   expect(parameters.outputGain.get()).toBe(-4);
 
   history.redo();
