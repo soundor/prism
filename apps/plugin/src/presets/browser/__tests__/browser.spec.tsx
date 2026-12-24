@@ -127,7 +127,8 @@ test('an audition plays the selected preset, and Cancel brings back the edits', 
   await user.click(button('Cancel'));
   expect(parameters.band5Active.get()).toBe(false);
   expect(parameters.inputGain.get()).toBe(3);
-  expect(state.soloBand.get()).toBe(2);
+  // A solo does not come back.
+  expect(state.soloBand.get()).toBe(0);
   expect(state.audition.get()).toBeNull();
   expect(history.canUndo()).toBe(undoable);
 });

@@ -91,10 +91,7 @@ export function toggleSolo(slot: number) {
     !bandParameter(slot, 'enabled').get()
   )
     return;
-  const soloed = state.soloBand.get() === slot;
-  state.soloBand.set(soloed ? 0 : slot, {
-    history: { label: soloed ? 'Unsolo band' : 'Solo band' },
-  });
+  state.soloBand.set(state.soloBand.get() === slot ? 0 : slot);
 }
 
 function writeSlot(slot: number, settings: BandSettings) {
