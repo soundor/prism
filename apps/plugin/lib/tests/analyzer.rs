@@ -4,7 +4,7 @@
 use prism::analyzer::{GRID_POINTS, SILENCE, SPECTROGRAM_COLUMNS};
 use prism::{PluginController, PluginProcessor};
 use soundor::NativeMethods;
-use soundor::testing::{CountingAllocator, TestController, TestProcessor};
+use soundor::testing::{CountingAllocator, TestController, TestEditor, TestProcessor};
 
 #[global_allocator]
 static ALLOCATOR: CountingAllocator = CountingAllocator;
@@ -42,7 +42,7 @@ fn open(processor: &TestProcessor<PluginProcessor>, state: &[(&str, &str)]) {
     for (field, json) in plain.iter().chain(state) {
         controller.host().set_state_json(field, json);
     }
-    controller.task(|ctx| PluginController::analyze(ctx, true));
+    controller.task(PluginController::analyze);
 }
 
 /// The pre and post spectra after `input` plays on both channels.
@@ -263,16 +263,32 @@ fn the_spectrogram_holds_still_once_the_host_stops_and_the_sound_has_ended() {
 }
 
 #[test]
-fn closing_the_editor_stops_the_analyzer() {
+fn it_runs_until_the_last_editor_closes_and_again_with_the_next() {
     let mut processor = processor(&[]);
     let controller = TestController::<PluginController>::for_processor(&processor);
-    controller.task(|ctx| PluginController::analyze(ctx, true));
-    let input = sine(1000.0, 0.5, 9600);
-    processor.process(&[&input, &input]);
-    let open = processor.stream_buffer::<f32>("spectrum");
-    controller.task(|ctx| PluginController::analyze(ctx, false));
-    processor.process(&[&input, &input]);
-    assert_eq!(processor.stream_buffer::<f32>("spectrum"), open);
+    let open = || {
+        let editor = controller.open_editor(TestEditor::new(1200.0, 720.0));
+        controller.task(PluginController::analyze);
+        editor
+    };
+    // Each tone reads differently, so a spectrum that stays is an old one.
+    let mut frequency = 500.0;
+    let mut runs = || {
+        let before = processor.stream_buffer::<f32>("spectrum");
+        frequency *= 1.5;
+        let input = sine(frequency, 0.5, 9600);
+        processor.process(&[&input, &input]);
+        processor.stream_buffer::<f32>("spectrum") != before
+    };
+    assert!(!runs());
+    let (first, second) = (open(), open());
+    assert!(runs());
+    controller.close_editor(first);
+    assert!(runs());
+    controller.close_editor(second);
+    assert!(!runs());
+    open();
+    assert!(runs());
 }
 
 #[test]
@@ -305,7 +321,7 @@ fn spectra_come_about_60_times_a_second() {
 fn analyzing_and_changing_its_settings_do_not_allocate() {
     let mut processor = processor(&[]);
     let controller = TestController::<PluginController>::for_processor(&processor);
-    controller.task(|ctx| PluginController::analyze(ctx, true));
+    controller.task(PluginController::analyze);
     let input = sine(440.0, 0.5, 4800);
     processor.process(&[&input, &input]);
     controller
@@ -314,7 +330,7 @@ fn analyzing_and_changing_its_settings_do_not_allocate() {
     controller
         .host()
         .set_state_json("analyzerWindow", "\"hamming\"");
-    controller.task(|ctx| PluginController::analyze(ctx, true));
+    controller.task(PluginController::analyze);
     let before = processor.allocations();
     processor.process(&[&input, &input]);
     assert_eq!(processor.allocations(), before);

@@ -28,7 +28,7 @@ afterEach(() => stop?.());
 test('asks the processor to analyze while it runs, and again when a setting changes', () => {
   const analyzer = createAnalyzer();
   stop = analyzer.start();
-  expect(analyze).toHaveBeenLastCalledWith(true);
+  expect(analyze).toHaveBeenCalledOnce();
   for (const change of [
     () => state.analyzerFftSize.set('fft16384'),
     () => state.analyzerSmoothing.set('oct3'),
@@ -37,11 +37,13 @@ test('asks the processor to analyze while it runs, and again when a setting chan
   ]) {
     analyze.mockClear();
     change();
-    expect(analyze).toHaveBeenLastCalledWith(true);
+    expect(analyze).toHaveBeenCalledOnce();
   }
   stop();
   stop = undefined;
-  expect(analyze).toHaveBeenLastCalledWith(false);
+  analyze.mockClear();
+  state.analyzerTilt.set(6);
+  expect(analyze).not.toHaveBeenCalled();
 });
 
 test('draws the spectra and peaks as the processor publishes them', () => {
@@ -91,5 +93,5 @@ test('asks the processor again when the spectrogram is shown or hidden', () => {
   stop = analyzer.start();
   analyze.mockClear();
   state.showSpectrogram.set(true);
-  expect(analyze).toHaveBeenLastCalledWith(true);
+  expect(analyze).toHaveBeenCalledOnce();
 });

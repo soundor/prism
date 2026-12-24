@@ -265,13 +265,13 @@ export default defineSoundorConfig({
     // The analyzer's settings are enums, which the processor cannot read as
     // state, so the controller hands it them as a resource.
     methods: {
-      analyze: { args: { enabled: 'boolean' } },
+      analyze: {},
     },
     resources: {
       // FFT size, window, speed and smoothing (their option indices), the
       // tilt (a float32's bits), then flags: 1 measure the spectrum, 2 the
       // spectrogram, 4 hold peaks; 0 measures nothing.
-      // Empty until the editor first asks.
+      // Empty while no editor is open.
       analyzer: { type: 'buffer<uint32>' },
     },
     // What the processor measures, sent to the editor.
