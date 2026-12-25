@@ -28,6 +28,7 @@ import { FREQUENCY_MAX, FREQUENCY_MIN, hasGain, type Band } from '../bands/catal
 import { addBand, beginBandsMove, type BandsMove } from '../bands/edit';
 import { getSelection, selectionSource, setSelection, useSelectedSlots } from '../bands/selection';
 import { bandsSource, getBands, useBandShapes, useBands } from '../bands/use-bands';
+import { stopAuditionElsewhere, useAuditionElsewhere } from '../presets/audition-elsewhere';
 import { sameItems, useSelector, useStore } from '../utils/store';
 import {
   analyzerTicks,
@@ -42,7 +43,14 @@ import { bandColor } from './band-colors';
 import { BandMarker } from './band-marker';
 import { createCurves } from './curves';
 import { bandAt, moveGroup } from './editing';
-import { BandTooltip, EmptyHint, GraphStatus, PhaseCaption, Readout } from './overlays';
+import {
+  AuditionStatus,
+  BandTooltip,
+  EmptyHint,
+  GraphStatus,
+  PhaseCaption,
+  Readout,
+} from './overlays';
 import {
   altStore,
   draggingStore,
@@ -101,12 +109,14 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
   const soloed = bands.find((band) => band.slot === soloBand && band.enabled);
   const soloSlot = soloed?.slot;
   const delta = useStateValue(state.deltaListening);
+  const audition = useAuditionElsewhere();
   const limit = rangeDecibels[range];
   const analyzerAxis = analyzerMode !== 'off' || spectrogram;
   const showPre = analyzerAxis && !spectrogram && (bypassed || analyzerMode !== 'post');
   const showPost = analyzerAxis && !spectrogram && !bypassed && analyzerMode !== 'pre';
   const fade = bypassed ? BYPASSED_OPACITY : 1;
 
+  const root = useRef<UiNode>(null);
   const [focusRing, setFocusRing] = useState(false);
   const markerRefs = useMarkerRefs();
   // Only visible handles take part in graph drags, including group moves.
@@ -127,6 +137,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
 
   return (
     <View
+      ref={root}
       // A press on the background focuses the graph rather than nothing, so
       // that Escape and undo still reach the editor after a click or a
       // rectangle selection.
@@ -266,6 +277,16 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
       <ShownTooltip limit={limit} markerRefs={markerRefs} />
       {bypassed ? (
         <GraphStatus label="Bypassed" color={theme.color.displayWarning} />
+      ) : audition !== null ? (
+        // Ahead of solo and delta, which an audition pauses.
+        <AuditionStatus
+          name={audition}
+          onStop={() => {
+            stopAuditionElsewhere();
+            // The button goes away; the graph keeps the keyboard in the editor.
+            root.current?.focus();
+          }}
+        />
       ) : soloed ? (
         <GraphStatus
           label={`${delta ? 'Delta' : 'Solo'} · Band ${soloed.slot}`}
@@ -279,7 +300,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
         pre={showPre}
         post={showPost}
         peak={showPost && peakHold}
-        delta={delta}
+        delta={delta && audition === null}
       />
       <UnitLabels analyzer={analyzerAxis} phase={phase} />
     </View>

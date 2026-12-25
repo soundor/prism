@@ -253,12 +253,16 @@ test('the preset browser searches, stars, auditions and loads presets', async ({
   await open();
   await browser.getByRole('textbox', { name: 'Search presets' }).click();
   await page.keyboard.type('voc');
-  await expect(browser.getByText('Select a preset to hear it')).toBeVisible();
+  await expect(
+    browser.getByLabel('Playing your settings · move to a preset to hear it'),
+  ).toBeVisible();
   await browser.getByRole('option', { name: 'Vocal Presence', exact: true }).click();
   await page.keyboard.press('f');
   await expect(browser.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible();
 
-  await expect(browser.getByText('Auditioning Vocal Presence')).toBeVisible();
+  await expect(
+    browser.getByLabel('Playing Vocal Presence · nothing changes until you press Load'),
+  ).toBeVisible();
   await expect(page.getByText('0/24', { exact: true })).toBeAttached();
   await browser.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(browser).toBeHidden();
@@ -267,7 +271,9 @@ test('the preset browser searches, stars, auditions and loads presets', async ({
   await page.reload();
   await open();
   await browser.getByRole('option', { name: 'Favorites', exact: true }).click();
-  await expect(browser.getByText('Select a preset to hear it')).toBeVisible();
+  await expect(
+    browser.getByLabel('Playing your settings · move to a preset to hear it'),
+  ).toBeVisible();
   await expect(
     browser.getByRole('option', { name: 'Vocal Presence', exact: true }),
   ).toHaveAttribute('aria-selected', 'false');

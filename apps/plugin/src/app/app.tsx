@@ -14,6 +14,7 @@ import { Header } from './header';
 import { useThemeName } from './theme';
 import { Inspector } from '../inspector/inspector';
 import { browserOpen } from '../presets/browser/open';
+import { stopAuditionElsewhere } from '../presets/audition-elsewhere';
 import { MeterColumn } from '../meters/meter-column';
 
 export function App() {
@@ -36,8 +37,9 @@ function Editor() {
         backgroundColor: theme.color.background,
         overflow: 'hidden',
       }}
-      // Escape clears the band selection, unless a control used it first:
-      // to cancel a drag, close a menu or leave a field.
+      // Escape stops another window's audition, or else clears the band
+      // selection, unless a control used it first: to cancel a drag, close a
+      // menu or leave a field.
       onKeyDown={(event) => {
         trackModifiers(event);
         if (event.defaultPrevented) return;
@@ -58,7 +60,7 @@ function Editor() {
         }
         if (event.key !== 'Escape') return;
         if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-        clearSelection();
+        if (!stopAuditionElsewhere()) clearSelection();
       }}
       // Alt pressed or let go with the pointer still: the tooltip follows.
       onKeyUp={trackModifiers}

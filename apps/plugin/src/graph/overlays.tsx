@@ -1,6 +1,6 @@
 import { Tooltip, usePlotCoordinates } from '@soundor/components';
-import { textStyle, useTheme } from '@soundor/components/theme';
-import { Text, View } from '@soundor/react';
+import { ring, textStyle, useTheme } from '@soundor/components/theme';
+import { Pressable, Text, View } from '@soundor/react';
 import type { UiNode } from 'soundor:ui';
 import { memo, type RefObject } from 'react';
 
@@ -174,6 +174,92 @@ export const GraphStatus = memo(function GraphStatus({
     </View>
   );
 });
+
+/**
+ * In place of the other statuses while another window auditions a preset:
+ * the graph shows the plugin's own settings, which are not what is heard.
+ */
+export function AuditionStatus({ name, onStop }: { name: string; onStop: () => void }) {
+  const theme = useTheme();
+  const color = theme.color.displayWarning;
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: 13,
+        alignItems: 'center',
+        pointerEvents: 'box-none',
+      }}
+    >
+      <View
+        style={{
+          width: 360,
+          height: 26,
+          flexDirection: 'row',
+          borderRadius: theme.radius.radiusSm,
+          borderWidth: theme.size.borderHairline,
+          borderColor: color,
+          backgroundColor: theme.color.display,
+        }}
+      >
+        <Tooltip content={`Auditioning ${name}`}>
+          {/* The tooltip's hint goes to this plain view: on the text it would repeat its label. */}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel={`Auditioning ${name}`}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 9,
+                paddingHorizontal: 10,
+              }}
+            >
+              <Text style={[textStyle(theme, 'technical', color), { letterSpacing: 1.8 }]}>
+                AUDITION
+              </Text>
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[
+                  textStyle(theme, 'caption', theme.color.textInverse),
+                  { flex: 1, minWidth: 0, fontWeight: 700 },
+                ]}
+              >
+                {name}
+              </Text>
+            </View>
+          </View>
+        </Tooltip>
+        <Tooltip content="Stop and hear your settings (Esc)">
+          <Pressable
+            accessibilityLabel={`Stop auditioning ${name}`}
+            onPress={onStop}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              onStop();
+            }}
+            style={({ hovered, pressed, focusVisible }) => ({
+              paddingHorizontal: 11,
+              justifyContent: 'center',
+              borderLeftWidth: theme.size.borderHairline,
+              borderColor: color,
+              backgroundColor: hovered || pressed ? theme.color.displayGrid : undefined,
+              ...ring(theme, focusVisible),
+            })}
+          >
+            <Text style={[textStyle(theme, 'caption', color), { fontWeight: 700 }]}>Stop</Text>
+          </Pressable>
+        </Tooltip>
+      </View>
+    </View>
+  );
+}
 
 /** What the phase view shows, at the plot's top left. */
 export function PhaseCaption() {

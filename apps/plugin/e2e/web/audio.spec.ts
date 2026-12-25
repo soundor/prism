@@ -200,7 +200,9 @@ test('audition changes the measured audio while the committed EQ stays in the ed
   await header(page).getByRole('button', { name: 'Open preset browser' }).click();
   const browser = page.getByRole('dialog', { name: 'Presets' });
   await browser.getByRole('option', { name: 'Rumble Cleanup' }).click();
-  await expect(browser.getByText('Auditioning Rumble Cleanup')).toBeVisible();
+  await expect(
+    browser.getByLabel('Playing Rumble Cleanup · your edits are kept until you press Load'),
+  ).toBeVisible();
   await expectLevel(page, TONE_DBFS);
   await expect(page.getByText('1/24', { exact: true })).toBeAttached();
   await browser.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -209,8 +211,12 @@ test('audition changes the measured audio while the committed EQ stays in the ed
   await header(page).getByRole('button', { name: 'Global bypass' }).click();
   await header(page).getByRole('button', { name: 'Open preset browser' }).click();
   await browser.getByRole('option', { name: 'Rumble Cleanup' }).click();
-  await expect(browser.getByText('Global bypass is on. Audition isn’t audible.')).toBeVisible();
-  await expect(browser.getByText('Auditioning Rumble Cleanup')).toBeHidden();
+  await expect(
+    browser.getByLabel('Bypass is on, so you won’t hear a difference between presets'),
+  ).toBeVisible();
+  await expect(
+    browser.getByLabel('Playing Rumble Cleanup · your edits are kept until you press Load'),
+  ).toBeHidden();
   await expectLevel(page, TONE_DBFS);
 });
 
