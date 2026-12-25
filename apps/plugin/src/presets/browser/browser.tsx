@@ -7,9 +7,9 @@ import {
   Toggle,
   type SelectableListHandle,
 } from '@soundor/components';
-import { textStyle, useTheme } from '@soundor/components/theme';
+import { useTheme } from '@soundor/components/theme';
 import { List, Search, Star, User } from '@soundor/icons/lucide';
-import { Text, View, useAudition, useParameter } from '@soundor/react';
+import { View, useAudition, useParameter } from '@soundor/react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { environment } from 'soundor:host';
 import { parameters } from 'soundor:parameters';
@@ -28,6 +28,7 @@ import {
 } from '../library';
 import { uniqueName } from '../names';
 import { SaveAsDialog } from '../save-as-dialog';
+import { AuditionLine, auditionLine, lineText } from './audition-line';
 import { PresetDetails } from './details';
 import { filterPresets, libraryNames, type LibraryId } from './filter';
 import { browserOpen, useBrowserOpen } from './open';
@@ -198,6 +199,12 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
     }
   };
   const saveAs = () => setQuestion({ kind: 'saveAs' });
+  const line = auditionLine({
+    bypassed,
+    playing: playing && (playing.name ?? 'preset'),
+    waiting: previewOnSelect && !selected,
+    current,
+  });
 
   return (
     <>
@@ -288,29 +295,11 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
           variant="switch"
           style={{ alignSelf: 'center' }}
           label="Audition"
+          accessibilityHint={lineText(line)}
           value={previewOnSelect || playing !== null}
           onChange={(on) => (on ? preview(selected) : stopAudition())}
         />
-        <Text
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          style={[
-            textStyle(
-              theme,
-              'caption',
-              bypassed ? theme.color.warning : playing ? theme.color.positive : undefined,
-            ),
-            { flex: 1, minWidth: 0 },
-          ]}
-        >
-          {bypassed
-            ? 'Global bypass is on. Audition isn’t audible.'
-            : playing
-              ? `Auditioning ${playing.name ?? 'preset'}`
-              : previewOnSelect
-                ? 'Select a preset to hear it'
-                : 'Hear each preset as you select it'}
-        </Text>
+        <AuditionLine line={line} />
         <Button onPress={close}>{playing ? 'Cancel' : 'Close'}</Button>
         <Button
           variant="accent"

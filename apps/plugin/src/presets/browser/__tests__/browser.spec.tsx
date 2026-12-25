@@ -31,7 +31,7 @@ test('selecting shows a preset, Enter loads it and closes the browser', async ()
   const user = await open();
   expect(screen.getByText('Select a preset to see its EQ curve')).toBeTruthy();
   expect(within(list()).queryAllByRole('option', { selected: true })).toHaveLength(0);
-  expect(screen.getByText('Select a preset to hear it')).toBeTruthy();
+  expect(screen.getByLabelText('Playing your settings · move to a preset to hear it')).toBeTruthy();
   expect(presets.audition.get()).toBeNull();
   await user.keyboard('{ArrowDown}');
   expect(screen.getByRole('image', { name: 'EQ curve of Vocal Presence' })).toBeTruthy();
@@ -44,7 +44,7 @@ test('selecting shows a preset, Enter loads it and closes the browser', async ()
   await user.click(button('Open preset browser'));
   expect(screen.getByText('Select a preset to see its EQ curve')).toBeTruthy();
   expect(within(list()).queryAllByRole('option', { selected: true })).toHaveLength(0);
-  expect(screen.getByText('Select a preset to hear it')).toBeTruthy();
+  expect(screen.getByLabelText('Playing your settings · move to a preset to hear it')).toBeTruthy();
   expect(presets.audition.get()).toBeNull();
   expect(presets.getSnapshot().selected).toEqual({ source: 'factory', id: 'vocal-presence' });
 });
@@ -148,7 +148,7 @@ test('audition follows browser selection without editing the sound, solo, or his
   const user = await open();
   const original = presets.getSnapshot();
   const undoable = history.canUndo();
-  expect(screen.getByText('Select a preset to hear it')).toBeTruthy();
+  expect(screen.getByLabelText('Playing your settings · move to a preset to hear it')).toBeTruthy();
   expect(presets.audition.get()).toBeNull();
   const toggle = screen.getByRole('switch', { name: 'Audition' });
   await user.click(toggle);
@@ -156,7 +156,9 @@ test('audition follows browser selection without editing the sound, solo, or his
   expect(presets.audition.get()).toBeNull();
   await user.click(toggle);
   await user.click(preset('Vocal Presence'));
-  expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
+  expect(
+    screen.getByLabelText('Playing Vocal Presence · your edits are kept until you press Load'),
+  ).toBeTruthy();
   expect(presets.audition.get()?.value.parameters.band5Active).toBe(true);
   expect(parameters.band5Active.get()).toBe(false);
   expect(parameters.inputGain.get()).toBe(3);
@@ -209,24 +211,32 @@ test('saving during an audition saves the settings from before it', async () => 
 test('global bypass takes precedence over the audition status', async () => {
   parameters.bypass.set(true);
   const user = await open();
-  const bypass = 'Global bypass is on. Audition isn’t audible.';
-  expect(screen.getByText(bypass)).toBeTruthy();
+  const bypass = 'Bypass is on, so you won’t hear a difference between presets';
+  expect(screen.getByLabelText(bypass)).toBeTruthy();
   await user.click(preset('Vocal Presence'));
-  expect(screen.getByText(bypass)).toBeTruthy();
-  expect(screen.queryByText('Auditioning Vocal Presence')).toBeNull();
+  expect(screen.getByLabelText(bypass)).toBeTruthy();
+  expect(
+    screen.queryByLabelText('Playing Vocal Presence · nothing changes until you press Load'),
+  ).toBeNull();
 
   await act(() => parameters.bypass.set(false));
-  expect(screen.queryByText(bypass)).toBeNull();
-  expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
+  expect(screen.queryByLabelText(bypass)).toBeNull();
+  expect(
+    screen.getByLabelText('Playing Vocal Presence · nothing changes until you press Load'),
+  ).toBeTruthy();
 });
 
 test('the browser reflects a preview ended by the runtime', async () => {
   const user = await open();
   await user.click(preset('Vocal Presence'));
-  expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
+  expect(
+    screen.getByLabelText('Playing Vocal Presence · nothing changes until you press Load'),
+  ).toBeTruthy();
   await act(() => parameters.inputGain.set(3));
   expect(presets.audition.get()).toBeNull();
-  expect(screen.queryByText('Auditioning Vocal Presence')).toBeNull();
+  expect(
+    screen.queryByLabelText('Playing Vocal Presence · nothing changes until you press Load'),
+  ).toBeNull();
   await user.click(preset('Kick Tighten'));
   expect(presets.audition.get()).toBeNull();
 });
@@ -237,4 +247,26 @@ test('an unavailable audition target leaves the current preview and settings int
   expect(() => presets.audition.start({ source: 'user', id: 'missing' })).toThrow();
   expect(presets.audition.get()).toEqual(original);
   expect(parameters.band1Active.get()).toBe(false);
+});
+
+test('the line beside the switch says what is heard and what becomes of the settings', async () => {
+  const user = await open();
+  const line = (text: string) => screen.getByLabelText(text);
+  const toggle = screen.getByRole('switch', { name: 'Audition' });
+  line('Playing your settings · move to a preset to hear it');
+  await user.click(preset('Vocal Presence'));
+  line('Playing Vocal Presence · nothing changes until you press Load');
+  expect(toggle.accessibility.hint).toBe(
+    'Playing Vocal Presence · nothing changes until you press Load',
+  );
+  await user.click(toggle);
+  line('Playing your settings · same as Init');
+
+  await act(() => parameters.inputGain.set(3));
+  line('Playing your settings · edited from Init');
+  await user.click(toggle);
+  line('Playing Vocal Presence · your edits are kept until you press Load');
+  // The loaded preset is not auditioned: the settings stay as edited.
+  await user.click(preset('Init'));
+  line('Playing your settings · edited from Init');
 });
