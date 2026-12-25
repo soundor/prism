@@ -53,6 +53,18 @@ test('a band added and boosted in the editor boosts the audio, and the meter sho
   ).toHaveValueText('−6.0 dB');
 });
 
+test('dynamics set in the editor reach the audio, and the editor shows what they do', async () => {
+  const plugin = await open();
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await plugin.getByRole('togglebutton', { name: 'Dynamics', exact: true }).click();
+  await expect(plugin.parameter('Band 1 dynamics')).toHaveNormalizedValue(1);
+  await enter(plugin, 'Dynamic range', '-4');
+  await enter(plugin, 'Threshold', '-40');
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(-4, 1);
+  await expect(plugin.getByRole('text', { name: 'At limit: −4.0 dB' })).toBeVisible();
+  await expect(plugin.getByRole('text', { name: 'Gain now: −4.0 dB' })).toBeVisible();
+});
+
 test('host automation shows in the editor', async () => {
   const plugin = await open();
   await plugin.parameter('Band 2 active').set({ plain: 1 });

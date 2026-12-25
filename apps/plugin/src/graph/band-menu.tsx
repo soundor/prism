@@ -34,6 +34,7 @@ function BandMenuItems({ band, removeLabel, onRemove }: BandMenuProps) {
   const soloed = useStateValue(state.soloBand) === band.slot && band.enabled;
   const slots = [band.slot];
   const bypassLabel = band.enabled ? 'Bypass band' : 'Enable band';
+  const dynamicsLabel = band.dynamic ? 'Turn dynamics off' : 'Turn dynamics on';
   return (
     <>
       <Menu.Label>{`Band ${band.slot} · ${filterTypeLabel(band.type)}`}</Menu.Label>
@@ -48,6 +49,12 @@ function BandMenuItems({ band, removeLabel, onRemove }: BandMenuProps) {
         onPress={() => setBandsField(slots, 'gain', 0, 'Reset gain')}
       >
         Reset gain
+      </Menu.Item>
+      <Menu.Item
+        disabled={!hasGain(band.type)}
+        onPress={() => setBandsField(slots, 'dynamic', !band.dynamic, dynamicsLabel)}
+      >
+        {dynamicsLabel}
       </Menu.Item>
       <Menu.Sub>
         <Menu.SubTrigger>Filter type</Menu.SubTrigger>

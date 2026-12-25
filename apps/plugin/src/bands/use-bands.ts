@@ -5,7 +5,7 @@ import { useSelector, type Source } from '../utils/store';
 import { bandParameter } from './band-parameters';
 import { bandFields, bandSlots, type Band } from './catalog';
 
-// The 216 band parameters, read as one list of bands. While anything listens
+// The 336 band parameters, read as one list of bands. While anything listens
 // the store subscribes to every parameter, and after a change reads again only
 // the slots that changed: an unchanged band stays the same object, and an
 // unchanged list the same array, so a view memoized on a band re-renders only
@@ -99,9 +99,9 @@ export const useAllBands = (): readonly Band[] => useSyncExternalStore(subscribe
  * The fields that decide how a band is drawn and listed, apart from where
  * its marker is: a band strip or a menu needs these and no others.
  */
-const shapeFields = ['active', 'enabled', 'type', 'slope', 'channel'] as const;
+const shapeFields = ['active', 'enabled', 'type', 'slope', 'channel', 'dynamic'] as const;
 
-/** The same bands in the same slots, alike in every field but frequency, gain and Q. */
+/** The same bands in the same slots, alike in every shape field. */
 export function sameShapes(a: readonly Band[], b: readonly Band[]): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
@@ -118,8 +118,8 @@ const itself = <T>(value: T) => value;
 
 /**
  * The bands in use, re-rendering when one is added or removed or changes
- * type, slope, channel or on, and not while it is dragged. Its
- * frequency, gain and Q are those of the last such change: for views that do
- * not show them, or bind to the parameters themselves.
+ * type, slope, channel, or whether it is on or dynamic, and not while it is
+ * dragged. Its other settings are those of the last such change: for views
+ * that do not show them, or bind to the parameters themselves.
  */
 export const useBandShapes = (): readonly Band[] => useSelector(bandsSource, itself, sameShapes);

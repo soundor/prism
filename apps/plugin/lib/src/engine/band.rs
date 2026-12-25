@@ -3,6 +3,7 @@
 
 use super::CONTROL_FRAMES;
 use super::channel::{Channel, route};
+use super::dynamics::Detector;
 use super::smoothing::Fade;
 use crate::BandParameters;
 use crate::filter::{Design, FilterType, Ramp, Shape, Slope, State};
@@ -69,6 +70,7 @@ pub(super) struct Band {
     design: Option<Ramp>,
     pub(super) states: [State; 2],
     pub(super) fade: Fade,
+    pub(super) detector: Detector,
 }
 
 impl Band {
@@ -100,13 +102,14 @@ impl Band {
         self.glide = Glide::of(&self.target.shape);
         self.design = Some(Ramp::new(Design::new(&self.glide.shape(kind), sample_rate)));
         self.states = Default::default();
+        self.detector = Detector::default();
         self.fade.level = level;
         self.fade.target = 1.0;
     }
 
     /// The control step: keeps the filter's memory sound, fades toward what
-    /// the parameters ask for, glides toward their settings, and recomputes
-    /// the coefficients if they moved.
+    /// the parameters ask for, glides toward their settings, moves the gain of
+    /// a dynamic band, and recomputes the coefficients if any of it moved.
     pub(super) fn control(&mut self, sample_rate: f64, glide: f64) {
         for state in &mut self.states {
             state.sanitize();
@@ -128,23 +131,42 @@ impl Band {
             return;
         }
         self.fade.target = 1.0;
+        let (Some(kind), Some(ramp)) = (self.kind, &mut self.design) else {
+            return;
+        };
         let target = Glide::of(&self.target.shape);
-        if self.glide != target {
+        let gliding = self.glide != target;
+        if gliding {
             self.glide.approach(&target, glide);
-            if let (Some(kind), Some(ramp)) = (self.kind, &mut self.design) {
-                ramp.set(
-                    Design::new(&self.glide.shape(kind), sample_rate),
-                    CONTROL_FRAMES,
-                );
-            }
+        }
+        let mut shape = self.glide.shape(kind);
+        let change = self.detector.change();
+        self.detector
+            .control(&self.target.dynamics, &shape, sample_rate, glide);
+        if gliding || self.detector.change() != change {
+            shape.gain += self.detector.change();
+            ramp.set(Design::new(&shape, sample_rate), CONTROL_FRAMES);
         }
     }
 
+    /// Clears its memory, and what the level had done to its gain.
+    pub(super) fn reset(&mut self, sample_rate: f64) {
+        self.states = Default::default();
+        self.detector = Detector::default();
+        if let Some(kind) = self.kind {
+            let shape = self.glide.shape(kind);
+            self.design = Some(Ramp::new(Design::new(&shape, sample_rate)));
+        }
+    }
+
+    /// Filters a sample of `signal`; a dynamic band goes by how loud `input`,
+    /// the equalizer's, is.
     #[inline]
-    pub(super) fn run(&mut self, signal: (f64, f64)) -> (f64, f64) {
+    pub(super) fn run(&mut self, signal: (f64, f64), input: (f64, f64)) -> (f64, f64) {
         let (Some(ramp), Some(kind)) = (&mut self.design, self.kind) else {
             return signal;
         };
+        self.detector.listen(kind.channel, input);
         let level = self.fade.level;
         self.fade.advance();
         let out = route(

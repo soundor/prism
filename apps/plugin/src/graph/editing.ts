@@ -1,6 +1,7 @@
 import {
   FREQUENCY_MAX,
   FREQUENCY_MIN,
+  GAIN_LIMIT,
   hasGain,
   Q_MAX,
   Q_MIN,
@@ -74,6 +75,44 @@ export function moveGroup(
       },
     ]),
   );
+}
+
+/**
+ * How far below its band's marker the range handle is at least, in pixels:
+ * clear of the marker, so that a range near 0 dB can still be picked up.
+ */
+export const HANDLE_GAP = 25;
+
+/**
+ * How far below the marker the range handle is for a range that ends `pixels`
+ * below it (above, where negative). Past twice the gap it is where the range
+ * ends; nearer, the way there is squeezed into what is left past the gap.
+ */
+export const handleOffset = (pixels: number): number =>
+  Math.abs(pixels) >= 2 * HANDLE_GAP
+    ? pixels
+    : (pixels < 0 ? -1 : 1) * (HANDLE_GAP + Math.abs(pixels) / 2);
+
+/** The inverse of handleOffset: 0 for a handle within the gap. */
+export const rangeOffset = (offset: number): number =>
+  Math.abs(offset) >= 2 * HANDLE_GAP
+    ? offset
+    : Math.sign(offset) * Math.max(0, 2 * (Math.abs(offset) - HANDLE_GAP));
+
+/** The handle's height on the gain axis, held to the plot, and whether the range ends past its edge. */
+export function handleAt(gain: number, end: number, y: Scale, gainLimit: number) {
+  const from = y.map(gain);
+  let offset = handleOffset(y.map(end) - from);
+  // No range at the bottom of the plot: above the marker, where there is room.
+  if (end === gain && from + offset > y.map(-gainLimit)) offset = -offset;
+  const value = y.invert(from + offset);
+  return { value: clamp(value, -gainLimit, gainLimit), outside: Math.abs(end) > gainLimit };
+}
+
+/** The range that puts the handle at `value` on the gain axis. */
+export function rangeAt(gain: number, value: number, y: Scale): number {
+  const end = y.invert(y.map(gain) + rangeOffset(y.map(value) - y.map(gain)));
+  return clamp(end - gain, -GAIN_LIMIT, GAIN_LIMIT);
 }
 
 /** Q after one wheel notch: ×1.12 up, ÷1.12 down; ×1.02 with Shift. */

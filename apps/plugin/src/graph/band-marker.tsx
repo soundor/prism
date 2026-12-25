@@ -1,7 +1,7 @@
 import { ContextMenu, Plot, type PlotMarkerState } from '@soundor/components';
 import { useTheme } from '@soundor/components/theme';
 import { Text, View } from '@soundor/react';
-import { Circle, Rect, Svg } from '@soundor/react/svg';
+import { Circle, Path, Rect, Svg } from '@soundor/react/svg';
 import { memo, useEffect, useRef, type RefObject } from 'react';
 import type { UiNode } from 'soundor:ui';
 
@@ -11,6 +11,7 @@ import {
   hasGain,
   hasQ,
   hasSlope,
+  isDynamic,
   type Band,
 } from '../bands/catalog';
 import { beginBandsMove, deleteBands, setBandsField, type BandsMove } from '../bands/edit';
@@ -45,6 +46,8 @@ export interface BandMarkerProps {
   bypassed: boolean;
   /** In the editor's selection: a larger face with a ring. */
   selected: boolean;
+  /** Nothing else on the graph shows its dynamics: a small sign beside it does. */
+  dynamicsSign: boolean;
   /** Selected with others: Delete removes them all. */
   groupDelete: boolean;
   /** The marker's node, for its tooltip. */
@@ -72,6 +75,7 @@ export const BandMarker = memo(function BandMarker({
   soloed,
   bypassed,
   selected,
+  dynamicsSign,
   groupDelete,
   nodeRef,
 }: BandMarkerProps) {
@@ -110,6 +114,7 @@ export const BandMarker = memo(function BandMarker({
               dimmed={dimmed}
               soloed={soloed}
               bypassed={bypassed}
+              dynamicsSign={dynamicsSign}
             />
           )}
           onMoveStart={() => setDragging(band.slot, true)}
@@ -176,11 +181,14 @@ function useWheelQ(band: Band) {
   };
 }
 
-interface MarkerFaceProps extends Pick<BandMarkerProps, 'band' | 'dimmed' | 'soloed' | 'bypassed'> {
+interface MarkerFaceProps extends Pick<
+  BandMarkerProps,
+  'band' | 'dimmed' | 'soloed' | 'bypassed' | 'dynamicsSign'
+> {
   state: PlotMarkerState;
 }
 
-function MarkerFace({ band, state, dimmed, soloed, bypassed }: MarkerFaceProps) {
+function MarkerFace({ band, state, dimmed, soloed, bypassed, dynamicsSign }: MarkerFaceProps) {
   const theme = useTheme();
   const hovered = state.hovered;
   const slot = band.slot;
@@ -233,6 +241,9 @@ function MarkerFace({ band, state, dimmed, soloed, bypassed }: MarkerFaceProps) 
           fill={hollow ? theme.color.display : color}
           {...(hollow && { stroke: color, strokeWidth: 1.5 })}
         />
+        {dynamicsSign && isDynamic(band) && (
+          <Path d={signPath(band.range, (ringed ? size + 6 : size) / 2 + 2)} fill={color} />
+        )}
       </Svg>
       {/* Over the whole box, centred as the drawing is. */}
       <View
@@ -281,6 +292,18 @@ function MarkerFace({ band, state, dimmed, soloed, bypassed }: MarkerFaceProps) 
       )}
     </View>
   );
+}
+
+/**
+ * Which way a band's dynamics take its gain: a small triangle below the face
+ * for a range down, above it for one up, and a dash for none. `clear` is how
+ * far from the centre it starts.
+ */
+function signPath(range: number, clear: number): string {
+  const c = ART / 2;
+  if (range === 0) return `M${c - 3} ${c + clear}h6v1.5h-6Z`;
+  const out = range < 0 ? 1 : -1;
+  return `M${c - 4} ${c + out * clear}h8l-4 ${out * 4}Z`;
 }
 
 /** The drawing's side: room around the box for the outer rings. */

@@ -19,6 +19,8 @@ signal. Built with [Soundor](https://soundor.dev).
   48 dB/oct), notch, and band pass, from 10 Hz to 30 kHz.
 - **Stereo, left, right, mid, or side.** Each band processes the channel you
   choose, with per-band bypass and solo.
+- **Dynamic bands.** Bells and shelves whose gain moves with the level of the
+  sound, with range, threshold, ratio, attack, and release for each band.
 - **Edit on the graph.** Add, drag, and shape bands on the response graph,
   select several with a rectangle and move them together, or fine-tune them in
   the inspector below it.

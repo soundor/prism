@@ -24,7 +24,7 @@ import type { PointerEvent, UiNode } from 'soundor:ui';
 
 import type { Analyzer } from '../analyzer/analyzer';
 import { GRAPH_HEIGHT, GRAPH_WIDTH } from '../app/layout';
-import { FREQUENCY_MAX, FREQUENCY_MIN, hasGain, type Band } from '../bands/catalog';
+import { FREQUENCY_MAX, FREQUENCY_MIN, hasGain, isDynamic, type Band } from '../bands/catalog';
 import { addBand, beginBandsMove, type BandsMove } from '../bands/edit';
 import { getSelection, selectionSource, setSelection, useSelectedSlots } from '../bands/selection';
 import { bandsSource, getBands, useBandShapes, useBands } from '../bands/use-bands';
@@ -42,6 +42,7 @@ import {
 import { bandColor } from './band-colors';
 import { BandMarker } from './band-marker';
 import { createCurves } from './curves';
+import { DynamicRegions, DynamicStems, RangeHandle } from './dynamic-bands';
 import { bandAt, moveGroup } from './editing';
 import {
   AuditionStatus,
@@ -76,6 +77,8 @@ const PEAK_DASH = [1, 3];
 const POST_FILL = 0.18;
 /** The fill between 0 dB and the combined curve. */
 const RESPONSE_FILL = 0.0125;
+/** The response without the dynamics, beside the live one. */
+const STILL_TRACE = { color: '#A8AEBB', strokeWidth: 1, dash: [4, 4] };
 /** The combined magnitude, kept as a ghost behind the phase curve. */
 const MAGNITUDE_GHOST = { opacity: 0.22, strokeWidth: 1, dash: [2, 3] };
 const KEYBOARD_HEIGHT = 22;
@@ -115,6 +118,10 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
   const showPre = analyzerAxis && !spectrogram && (bypassed || analyzerMode !== 'post');
   const showPost = analyzerAxis && !spectrogram && !bypassed && analyzerMode !== 'pre';
   const fade = bypassed ? BYPASSED_OPACITY : 1;
+  /** Dynamics move the curves. */
+  const moving = !bypassed && someMoving(bands);
+  const movingSelected = useSelector(selectionSource, someMoving);
+  const showStill = !phase && !bypassed && movingSelected;
 
   const root = useRef<UiNode>(null);
   const [focusRing, setFocusRing] = useState(false);
@@ -234,6 +241,8 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
                 dashed={!band.enabled}
               />
             ))}
+          {!phase && <DynamicRegions curves={curves} soloSlot={soloSlot} bypassed={bypassed} />}
+          {showStill && <Plot.Line source={curves.still} {...STILL_TRACE} extend hideInReadout />}
           {bands.length > 0 && phase && (
             <>
               <Plot.Line
@@ -266,11 +275,19 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
               label="Response"
             />
           )}
+          {!phase && <DynamicStems curves={curves} soloSlot={soloSlot} bypassed={bypassed} />}
           <DragLine />
           {keyboard && <SelectedNotes />}
-          <Markers limit={limit} soloSlot={soloSlot} bypassed={bypassed} markerRefs={markerRefs} />
+          {!phase && <RangeHandle limit={limit} bypassed={bypassed} />}
+          <Markers
+            limit={limit}
+            soloSlot={soloSlot}
+            bypassed={bypassed}
+            phase={phase}
+            markerRefs={markerRefs}
+          />
           {bands.length === 0 && <EmptyHint />}
-          {phase && <PhaseCaption />}
+          {phase && <PhaseCaption live={moving} />}
           <Readout phase={phase} />
         </Plot>
       </View>
@@ -297,6 +314,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
       ) : null}
       <Legend
         curve={bands.length > 0 ? (phase ? 'phase' : 'magnitude') : null}
+        still={showStill}
         pre={showPre}
         post={showPost}
         peak={showPost && peakHold}
@@ -375,11 +393,13 @@ const Markers = memo(function Markers({
   limit,
   soloSlot,
   bypassed,
+  phase,
   markerRefs,
 }: {
   limit: number;
   soloSlot: number | undefined;
   bypassed: boolean;
+  phase: boolean;
   markerRefs: (slot: number) => RefObject<UiNode | null>;
 }) {
   const bands = useBands();
@@ -396,6 +416,7 @@ const Markers = memo(function Markers({
         dimmed={soloSlot !== undefined && band.slot !== soloSlot}
         bypassed={bypassed}
         selected={chosen}
+        dynamicsSign={phase || !chosen}
         groupDelete={chosen && several}
         nodeRef={markerRefs(band.slot)}
       />
@@ -471,12 +492,15 @@ function ShownTooltipOf({
  */
 const Legend = memo(function Legend({
   curve,
+  still,
   pre,
   post,
   peak,
   delta,
 }: {
   curve: 'magnitude' | 'phase' | null;
+  /** The curve without dynamics is shown too. */
+  still: boolean;
   pre: boolean;
   post: boolean;
   peak: boolean;
@@ -500,6 +524,7 @@ const Legend = memo(function Legend({
       {curve === 'magnitude' && (
         <TraceKey label="EQ curve" color={theme.color.textInverse} strokeWidth={2} />
       )}
+      {still && <TraceKey label="Without dynamics" {...STILL_TRACE} />}
       {curve === 'phase' && (
         <>
           <TraceKey label="Phase" color={theme.color.displayWarning} strokeWidth={1.75} />
@@ -629,6 +654,10 @@ function usePlotSelection(visible: readonly number[], gainLimit: number): PlotSe
     [onGroupDrag],
   );
 }
+
+/** Whether the dynamics of any of these bands act on the sound. */
+const someMoving = (bands: readonly Band[]) =>
+  bands.some((band) => band.enabled && isDynamic(band));
 
 const selectIds = (ids: readonly string[]) => setSelection(ids.map(Number));
 

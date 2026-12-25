@@ -161,7 +161,7 @@ function StereoMeter() {
           fallRate={24}
           peakHold={1.5}
           ticks={METER_TICKS}
-          length={330}
+          length={286}
           size="md"
         />
       </ThemeProvider>

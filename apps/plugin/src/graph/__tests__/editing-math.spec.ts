@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 
 import { defaultBand, type Band } from '../../bands/catalog';
 import { formatNote } from '../../bands/format';
-import { bandAt, moveGroup, wheelQ } from '../editing';
+import { bandAt, HANDLE_GAP, handleAt, moveGroup, rangeAt, wheelQ } from '../editing';
 
 const band = (slot: number, settings: Partial<Band>): Band => ({
   ...defaultBand,
@@ -57,4 +57,22 @@ test('names the nearest note and how far off it is', () => {
   expect(formatNote(450)).toBe('A4 +39¢');
   expect(formatNote(3100)).toBe('G7 −20¢');
   expect(formatNote(27.5)).toBe('A0');
+});
+
+test('the range handle is where the range ends, or clear of the marker for a short range', () => {
+  const at = (gain: number, end: number) => handleAt(gain, end, y, 12);
+  expect(at(3, -5)).toEqual({ value: -5, outside: false });
+  // 1 dB is 10 px: half of them past the gap.
+  expect(y.map(at(3, 2).value) - y.map(3)).toBeCloseTo(HANDLE_GAP + 5);
+  expect(y.map(at(3, 4).value) - y.map(3)).toBeCloseTo(-HANDLE_GAP - 5);
+  expect(y.map(at(3, 3).value) - y.map(3)).toBeCloseTo(HANDLE_GAP);
+  // At the bottom of the plot, no range has its handle above the marker.
+  expect(at(-12, -12).value).toBeGreaterThan(-12);
+  expect(at(-5, -19)).toEqual({ value: -12, outside: true });
+});
+
+test('a range follows its handle there and back', () => {
+  for (const range of [-15, -8, -3, -0.5, 0, 0.5, 3, 7])
+    expect(rangeAt(2, handleAt(2, 2 + range, y, 30).value, y)).toBeCloseTo(range);
+  expect(rangeAt(0, 1, y)).toBe(0);
 });

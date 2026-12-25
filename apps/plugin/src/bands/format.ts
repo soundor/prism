@@ -1,4 +1,4 @@
-import { channels, hasGain, hasQ, hasSlope, slopes, type BandSettings } from './catalog';
+import { channels, hasGain, hasQ, hasSlope, isDynamic, slopes, type BandSettings } from './catalog';
 
 // How the editor writes values: true minus signs and signed gains. Hosts
 // get the parameters' own text (soundor.config.ts), which they read back.
@@ -19,6 +19,18 @@ export function formatGain(db: number): string {
   return minus(`${value > 0 ? '+' : ''}${value.toFixed(1)} dB`);
 }
 
+/** "−20.0 dBFS". */
+export const formatThreshold = (dbfs: number) => minus(`${dbfs.toFixed(1)} dBFS`);
+
+/** "3.0:1". */
+export const formatRatio = (ratio: number) => `${ratio.toFixed(1)}:1`;
+
+/** "2.50 ms", "10.0 ms", "120 ms": three significant figures. */
+export function formatMilliseconds(ms: number): string {
+  if (ms >= 99.95) return `${Math.round(ms)} ms`;
+  return `${ms.toFixed(ms >= 9.995 ? 1 : 2)} ms`;
+}
+
 /** Three significant figures: "0.707", "1.40", "12.0". */
 export function formatQ(q: number): string {
   if (q >= 10) return q.toFixed(1);
@@ -34,6 +46,7 @@ export function describeBand(band: BandSettings, soloed = false): string {
   const parts = [formatFrequency(band.frequency)];
   if (hasGain(band.type)) parts.push(formatGain(band.gain));
   if (hasQ(band.type, band.slope)) parts.push(`Q ${formatQ(band.q)}`);
+  if (isDynamic(band)) parts.push(`dynamic range ${formatGain(band.range)}`);
   if (hasSlope(band.type)) parts.push(slopes.find((s) => s.value === band.slope)!.label);
   if (band.channel !== 'stereo') parts.push(channels.find((c) => c.value === band.channel)!.label);
   if (!band.enabled) parts.push('bypassed');

@@ -1,6 +1,6 @@
 ---
 title: Controls
-description: Bands, the graph, the inspector, presets, A/B and keyboard shortcuts.
+description: Bands, dynamics, the graph, the inspector, presets, A/B and keyboard shortcuts.
 ---
 
 ## Bands
@@ -20,9 +20,29 @@ A band can be **bypassed** (it stays in place, with a hollow marker and a dashed
 
 Only one band can be soloed at a time. Bypassing that band pauses solo until you turn it back on. Deleting the band, loading a preset, switching A/B, or closing the plugin window clears solo. Preset audition temporarily plays without solo. Canceling the audition lets you resume soloing the band. Solo is for checking a band, so it is not saved with your project, and undo skips it.
 
+## Dynamics
+
+A bell or a shelf can move its gain with the level of the sound: a cut that comes in only when a voice gets harsh, or a boost that lifts loud notes. Select the band and press **Dynamics** in the inspector. It is off by default.
+
+| Setting       | What it does                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| **Range**     | How far the gain can move from the band's own: down for a negative range, up for a positive one   |
+| **Threshold** | The level the sound has to pass before the gain moves, from −60 to 0 dBFS                         |
+| **Ratio**     | How much it moves past that: at 2:1, half a dB for each dB over the threshold; at 1:1, not at all |
+| **Attack**    | How fast the gain moves away from the band's own, from 0.5 to 200 ms                              |
+| **Release**   | How fast it comes back, from 5 ms to 2 s                                                          |
+
+Each band listens to its own part of the spectrum, as you hear it when you solo the band, on its own channel. It listens to the sound coming into the EQ, after the **IN** gain, so the other bands do not set it off. Left and right move together. Dynamics add no latency.
+
+The bar behind the threshold is the level the band hears, in the band's colour where it is over the threshold. At the end of the row, **Dynamic** is what the dynamics add to the gain now, and **Gain now** is the result; **At limit** says that the gain has reached the end of its range.
+
+Your DAW can automate every dynamics setting.
+
 ## The graph
 
 Each band is a numbered marker on the graph; cuts have a square marker. The white line is the combined response, and the thin coloured lines are the single bands.
+
+With [dynamics](#dynamics), the white line moves with the sound. Select a dynamic band to see the region its curve can move in, a stem from the marker to its gain now, and a dashed white line for the response without dynamics. Other dynamic bands have a small triangle beside their marker, pointing the way their gain moves.
 
 | On the graph               | What it does                                                                       |
 | -------------------------- | ---------------------------------------------------------------------------------- |
@@ -30,7 +50,8 @@ Each band is a numbered marker on the graph; cuts have a square marker. The whit
 | Drag a marker              | Frequency across, gain up and down; hold Shift for fine steps                      |
 | Scroll over a marker       | Q; hold Shift for fine steps                                                       |
 | Double-click a marker      | Reset its gain to 0 dB                                                             |
-| Right-click a marker       | Bypass, solo, reset gain, filter type, duplicate, delete                           |
+| Drag the range handle      | With one dynamic band selected, set its range; double-click to reset it            |
+| Right-click a marker       | Bypass, solo, reset gain, dynamics, filter type, duplicate, delete                 |
 | Hold Alt over a marker     | Show all its settings                                                              |
 | Click a marker             | Select it; Shift-click adds to the selection, Ctrl-click (Cmd-click) toggles       |
 | Drag on an empty spot      | Select the markers inside the rectangle; Shift adds, Ctrl (Cmd) toggles            |
@@ -44,9 +65,9 @@ At the right end of the footer is the track this instance is on, as your DAW rep
 
 The strip above the inspector lists every band; click a chip to add it to the selection or take it out, or press **Add** for a bell at 1 kHz.
 
-With one band selected, the inspector shows its type, frequency, gain, Q, slope and channel, and buttons to turn it on or off, solo it, or delete it. Controls the type doesn't use are greyed out with the reason.
+With one band selected, the inspector shows its type, frequency, gain, Q, slope and channel, and buttons to turn it on or off, solo it, or delete it. The row below has its [dynamics](#dynamics). Controls the type doesn't use are greyed out with the reason.
 
-With several bands selected, it shows the values they share and **Mixed** for the others. Turning frequency, gain or Q then moves every band by the same amount (octaves, decibels or a Q ratio), so their spacing stays the same.
+With several bands selected, it shows the values they share and **Mixed** for the others. Turning frequency, gain or Q then moves every band by the same amount (octaves, decibels or a Q ratio), so their spacing stays the same. The dynamics settings are those of the dynamic bands in the selection, and change only those; **Dynamics** turns the rest on.
 
 ## Presets, undo and A/B
 
@@ -87,7 +108,7 @@ It is separate from the output gain. **OUT** is yours to set, and Auto Gain neve
 
 Your DAW can automate Auto Gain, as **Auto Gain** in the plugin's parameters, and the bands can be automated while it is on. Both glide, without clicks. It is saved with your project, in presets, and for A and B separately. It is off by default, in the factory presets, and in projects and presets saved before Prism had it.
 
-Auto Gain is an estimate, worked out from the EQ's response and not measured from your audio. It holds still while your settings do, never pumps, and adds no latency. What it keeps equal is the power of pink noise from 20 Hz to 20 kHz, whose balance is roughly that of a full mix, so:
+Auto Gain is an estimate, worked out from the EQ's response and not measured from your audio. It holds still while your settings do, so it leaves out what [dynamics](#dynamics) do to the gain, never pumps, and adds no latency. What it keeps equal is the power of pink noise from 20 Hz to 20 kHz, whose balance is roughly that of a full mix, so:
 
 - A sound that lives in one part of the spectrum can still end up louder or quieter. Boost a bass at 80 Hz, and Auto Gain takes back what that boost adds to a full mix, which is less than it adds to the bass.
 - For bands on the left, right, mid or side, it assumes the left and right channels are equally loud and unrelated. On a nearly mono track, a side band changes less than Auto Gain allows for. Both channels always get the same gain, so the stereo balance is kept.

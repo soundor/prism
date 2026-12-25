@@ -1,7 +1,7 @@
 //! How much of one CPU core Prism takes at its heaviest: 24 steep bands, all
 //! gliding, at 192 kHz in stereo, with the analyzer and the spectrogram at
-//! the largest FFT: with Auto Gain off, on and measuring without end, and with
-//! delta listening. Ignored by default; run it optimized:
+//! the largest FFT: with Auto Gain off, on and measuring without end, with
+//! delta listening, and with every band a dynamic bell or shelf. Ignored by default; run it optimized:
 //!
 //! ```sh
 //! pnpm bench:rust
@@ -21,23 +21,26 @@ const SECONDS: usize = 10;
 #[ignore = "a benchmark: run with `pnpm bench:rust`"]
 fn heaviest_load() {
     // The best of a few runs each: what else the machine does only adds time.
-    let best = |auto_gain, delta| {
+    let best = |auto_gain, delta, dynamic| {
         (0..3)
-            .map(|_| load(auto_gain, delta))
+            .map(|_| load(auto_gain, delta, dynamic))
             .fold(f64::INFINITY, f64::min)
     };
-    let (off, on, delta) = (best(false, false), best(true, false), best(false, true));
+    let (off, on) = (best(false, false, false), best(true, false, false));
+    let (delta, dynamic) = (best(false, true, false), best(false, false, true));
     println!(
-        "192 kHz stereo: {:.1} % of one core, {:.1} % with Auto Gain, {:.1} % with delta",
+        "192 kHz stereo: {:.1} % of one core, {:.1} % with Auto Gain, {:.1} % with delta, {:.1} % dynamic",
         off * 100.0,
         on * 100.0,
-        delta * 100.0
+        delta * 100.0,
+        dynamic * 100.0
     );
-    assert!(on < 0.5, "{:.1} % of one core", on * 100.0);
+    let most = on.max(delta).max(dynamic);
+    assert!(most < 0.5, "{:.1} % of one core", most * 100.0);
 }
 
 /// The part of one core the heaviest settings take.
-fn load(auto_gain: bool, delta: bool) -> f64 {
+fn load(auto_gain: bool, delta: bool, dynamic: bool) -> f64 {
     let mut processor = TestProcessor::<PluginProcessor>::new()
         .sample_rate(RATE)
         .block_size(BLOCK)
@@ -46,10 +49,11 @@ fn load(auto_gain: bool, delta: bool) -> f64 {
     for slot in 1..=24 {
         let band = |field: &str| format!("band{slot}{field}");
         processor.set_parameter(&band("Active"), 1.0);
-        processor.set_parameter(&band("Type"), (slot % 7) as f64);
+        processor.set_parameter(&band("Type"), (slot % if dynamic { 3 } else { 7 }) as f64);
         processor.set_parameter(&band("Slope"), 4.0); // 48 dB/oct
         processor.set_parameter(&band("Channel"), (slot % 5) as f64);
         processor.set_parameter(&band("Gain"), 3.0);
+        processor.set_parameter(&band("Dynamic"), f64::from(u8::from(dynamic)));
     }
     processor.set_parameter("autoGain", f64::from(u8::from(auto_gain)));
     processor.open_editor();

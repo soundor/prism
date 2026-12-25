@@ -2,6 +2,8 @@ import { textStyle, useTheme } from '@soundor/components/theme';
 import { Text, View } from '@soundor/react';
 import { memo, type ReactNode } from 'react';
 
+import { filterTypeLabel, type Band, type FilterType } from '../bands/catalog';
+
 // The inspector's cells: a caption over a row of controls, at fixed widths so
 // no control moves when the selection or the filter type changes. The row is
 // exactly CONTROL_HEIGHT, the height of every control in it, because some of
@@ -51,6 +53,17 @@ export function Cell({
       </View>
     </View>
   );
+}
+
+/** Why a setting that only some types use is not there for these bands, or null when it is. */
+export function notUsedReason(
+  bands: readonly Band[],
+  uses: (type: FilterType) => boolean,
+): string | null {
+  const without = bands.filter((band) => !uses(band.type));
+  if (without.length === 0) return null;
+  if (bands.length === 1) return `Not used by ${filterTypeLabel(bands[0]!.type).toLowerCase()}`;
+  return without.length === bands.length ? 'Not used by these' : 'Not used by some';
 }
 
 /** Stands in a cell whose parameter the selected type does not use, and says why. */

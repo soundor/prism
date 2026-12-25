@@ -8,7 +8,6 @@ import { EDGE, GAP, INSPECTOR_HEIGHT } from '../app/layout';
 import {
   channelBadges,
   channels,
-  filterTypeLabel,
   filterTypes,
   hasGain,
   hasQ,
@@ -28,7 +27,8 @@ import { bandsSource } from '../bands/use-bands';
 import { useSelector } from '../utils/store';
 import { Actions } from './actions';
 import { BandStrip } from './band-strip';
-import { Cell, CellDivider, CONTROL_HEIGHT, NotUsed } from './cells';
+import { Cell, CellDivider, CONTROL_HEIGHT, NotUsed, notUsedReason } from './cells';
+import { DynamicsRow } from './dynamics-row';
 import { Identity } from './identity';
 import { RangeControls, type RangeSpec } from './range-cell';
 import { frequencySpec, gainSpec, qSpec } from './range-specs';
@@ -43,11 +43,11 @@ const compactSegments = {
   label: { fontSize: 10.5 },
 } as const;
 
-// The persistent band inspector: the band strip, then one row of parameter
-// cells whose positions never change. With nothing selected the row says how
-// to select a band instead.
+// The persistent band inspector: the band strip, one row of parameter cells
+// and one of dynamics, whose positions never change. With nothing selected the
+// rows say how to select a band instead.
 //
-// It renders for what the cells show, not for frequency, gain or Q: a drag
+// It renders for what the cells show, not for a band's numbers: a drag
 // on the graph renders none of it. Those values come from the knobs and fields
 // bound to the parameters, or for several bands from RangeControls itself.
 export function Inspector() {
@@ -69,7 +69,15 @@ export function Inspector() {
     >
       <BandStrip />
       <View style={{ height: 1, backgroundColor: theme.color.divider }} />
-      {selection.length === 0 ? <NothingSelected /> : <Cells bands={selection} />}
+      {selection.length === 0 ? (
+        <NothingSelected />
+      ) : (
+        <>
+          <Cells bands={selection} />
+          <View style={{ height: 1, backgroundColor: theme.color.divider }} />
+          <DynamicsRow bands={selection} />
+        </>
+      )}
     </View>
   );
 }
@@ -126,7 +134,6 @@ const selectedNow = () => getSelection().map((band) => band.slot);
  */
 function Cells({ bands }: { bands: readonly Band[] }) {
   const single = bands.length === 1 ? bands[0]! : null;
-  const gainApplies = bands.every((band) => hasGain(band.type));
   const qApplies = bands.every((band) => hasQ(band.type, band.slope));
   const allOn = bands.every((band) => band.enabled);
   const someOn = bands.some((band) => band.enabled);
@@ -148,13 +155,7 @@ function Cells({ bands }: { bands: readonly Band[] }) {
           width={140}
           caption="Gain"
           slot={slot}
-          unused={
-            gainApplies
-              ? null
-              : single
-                ? `Not used by ${filterTypeLabel(single.type).toLowerCase()}`
-                : 'Not used by some'
-          }
+          unused={notUsedReason(bands, hasGain)}
         />
         <CellDivider />
         <RangeCell
@@ -165,10 +166,7 @@ function Cells({ bands }: { bands: readonly Band[] }) {
           unused={qApplies ? null : single ? 'Not used at 6 dB/oct' : 'Not used by some'}
         />
         <CellDivider />
-        <SlopeCell
-          slope={common(bands, 'slope')}
-          applies={bands.every((band) => hasSlope(band.type))}
-        />
+        <SlopeCell slope={common(bands, 'slope')} unused={notUsedReason(bands, hasSlope)} />
         <CellDivider />
         <ChannelCell channel={common(bands, 'channel')} />
         <CellDivider />
@@ -231,14 +229,14 @@ const RangeCell = memo(function RangeCell({
 
 const SlopeCell = memo(function SlopeCell({
   slope,
-  applies,
+  unused,
 }: {
   slope: Slope | null;
-  applies: boolean;
+  unused: string | null;
 }) {
   return (
     <Cell width={164} caption="Slope · dB/oct">
-      {applies ? (
+      {unused === null ? (
         <SegmentedControl<Slope>
           label="Slope"
           size="sm"
@@ -249,7 +247,7 @@ const SlopeCell = memo(function SlopeCell({
           onChange={(value) => setBandsField(selectedNow(), 'slope', value, 'Change slope')}
         />
       ) : (
-        <NotUsed reason="Cut filters only" />
+        <NotUsed reason={unused} />
       )}
     </Cell>
   );

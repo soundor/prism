@@ -5,32 +5,13 @@ use super::CONTROL_FRAMES;
 use super::band::Band;
 use super::channel::{Channel, route};
 use super::smoothing::Fade;
-use crate::filter::{Design, FilterType, NEUTRAL_Q, Ramp, Shape, Slope, State};
+use crate::filter::{Design, Ramp, Shape, State};
 use crate::{BANDS, BandParameters};
 
 /// A solo is audible only while its slot exists, is in use, and is enabled.
 pub(super) fn soloed(slot: u8, bands: &[BandParameters; BANDS]) -> Option<usize> {
     let index = usize::from(slot).checked_sub(1)?;
     bands.get(index)?.audible().then_some(index)
-}
-
-/// The filter solo plays a band through: the part of the spectrum it shapes.
-fn audition(shape: &Shape) -> Shape {
-    let (filter_type, q) = match shape.filter_type {
-        FilterType::Bell | FilterType::Notch | FilterType::BandPass => {
-            (FilterType::BandPass, shape.q)
-        }
-        // What a low shelf lifts or a low cut removes is under its frequency.
-        FilterType::LowShelf | FilterType::LowCut => (FilterType::HighCut, NEUTRAL_Q),
-        FilterType::HighShelf | FilterType::HighCut => (FilterType::LowCut, NEUTRAL_Q),
-    };
-    Shape {
-        filter_type,
-        frequency: shape.frequency,
-        gain: 0.0,
-        q,
-        slope: Slope::Db12,
-    }
 }
 
 /// Which band is heard alone, through its audition filter.
@@ -95,7 +76,7 @@ impl Solo {
         };
         self.fade.target = 1.0;
         self.channel = kind.channel;
-        let shape = audition(&band.glide.shape(kind));
+        let shape = band.glide.shape(kind).region();
         if self.shape != Some(shape) {
             let design = Design::new(&shape, sample_rate);
             match &mut self.design {

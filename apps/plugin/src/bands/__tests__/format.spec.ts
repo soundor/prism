@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest';
 
 import { defaultBand } from '../catalog';
-import { describeBand, formatFrequency, formatGain, formatQ } from '../format';
+import {
+  describeBand,
+  formatFrequency,
+  formatGain,
+  formatMilliseconds,
+  formatQ,
+  formatRatio,
+  formatThreshold,
+} from '../format';
 
 test('frequencies keep three significant figures', () => {
   expect(formatFrequency(31.5)).toBe('31.5 Hz');
@@ -22,9 +30,24 @@ test('Q keeps three significant figures', () => {
   expect(formatQ(12)).toBe('12.0');
 });
 
+test('dynamics settings keep about three significant figures', () => {
+  expect(formatThreshold(-20)).toBe('−20.0 dBFS');
+  expect(formatRatio(3)).toBe('3.0:1');
+  expect([0.5, 9.996, 10, 99.96, 1500].map(formatMilliseconds)).toEqual([
+    '0.50 ms',
+    '10.0 ms',
+    '10.0 ms',
+    '100 ms',
+    '1500 ms',
+  ]);
+});
+
 test('a band is described by the settings its type uses', () => {
   const bell = { ...defaultBand, type: 'bell', frequency: 3100, gain: 2.6, q: 0.9 } as const;
   expect(describeBand(bell)).toBe('3.10 kHz, +2.6 dB, Q 0.900');
+  const dynamic = { ...bell, dynamic: true, range: -8 };
+  expect(describeBand(dynamic)).toBe('3.10 kHz, +2.6 dB, Q 0.900, dynamic range −8.0 dB');
+  expect(describeBand({ ...dynamic, type: 'notch' })).toBe('3.10 kHz, Q 0.900');
   const cut = {
     ...defaultBand,
     type: 'lowCut',

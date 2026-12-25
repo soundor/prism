@@ -11,7 +11,9 @@ import { parameters } from 'soundor:parameters';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { App } from '../../app/app';
+import { duplicateBand } from '../../bands/edit';
 import { clearSelection, selectedSlots, setSelection } from '../../bands/selection';
+import { getBands } from '../../bands/use-bands';
 
 beforeEach(() => clearSelection());
 afterEach(() => {
@@ -222,4 +224,49 @@ test('the cursor readout shows only while Alt is held', async () => {
   await waitFor(() => expect(readout()).not.toBeNull());
   await user.pointer({ target: background(), clientX: 402, clientY: 200 });
   await waitFor(() => expect(readout()).toBeNull());
+});
+
+test('the range handle of one selected dynamic band sets its range, as one undo step', async () => {
+  await render(<App />);
+  stubLayout();
+  addBand(1, { type: 'bell', gain: 3, dynamic: true, range: -8 });
+  addBand(2, { type: 'bell', dynamic: true });
+  const handle = () => screen.queryByLabelText('Band 1 range');
+  expect(handle()).toBeNull();
+  setSelection([1]);
+  await waitFor(() => expect(handle()).not.toBeNull());
+  expect(handle()!).toHaveValueText('−8.0 dB');
+
+  await drag(handle()!, 40, 34);
+  await waitFor(() => expect(parameters.band1Range.get()).toBeLessThan(-8.5));
+  // Down only: neither the marker nor the selection moved.
+  expect(parameters.band1Gain.get()).toBe(3);
+  expect(parameters.band1Frequency.get()).toBe(1000);
+  expect(selectedSlots()).toEqual([1]);
+  expect(history.undoLabel()).toBe('Change range');
+  history.undo();
+  await waitFor(() => expect(parameters.band1Range.get()).toBeCloseTo(-8));
+
+  handle()!.focus();
+  const user = userEvent.setup();
+  await user.keyboard('{ArrowUp}');
+  await waitFor(() => expect(parameters.band1Range.get()).toBeGreaterThan(-8));
+
+  setSelection([1, 2]);
+  await waitFor(() => expect(handle()).toBeNull());
+});
+
+test('a duplicate keeps the band’s dynamics', async () => {
+  addBand(1, { gain: 3, dynamic: true, range: -8, threshold: -31, ratio: 5, release: 300 });
+  const slot = duplicateBand(getBands(), getBands()[0]!);
+  expect(slot).toBe(2);
+  expect(getBands()[1]).toMatchObject({
+    dynamic: true,
+    range: -8,
+    threshold: -31,
+    ratio: 5,
+    release: 300,
+    gain: 3,
+    frequency: 1250,
+  });
 });

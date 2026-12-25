@@ -45,18 +45,14 @@ export function addBand(
 
 /** Copy the filter into a free slot, offset so its marker can be picked separately. */
 export function duplicateBand(bands: readonly Band[], band: Band): number | null {
-  const { enabled, type, frequency, gain, q, slope, channel } = band;
+  const { slot: _, ...settings } = band;
+  const { frequency } = band;
   const shifted = frequency * 1.25;
   return insertBand(
     bands,
     {
-      enabled,
-      type,
+      ...settings,
       frequency: shifted <= FREQUENCY_MAX ? shifted : frequency / 1.25,
-      gain,
-      q,
-      slope,
-      channel,
     },
     'Duplicate band',
   );
@@ -98,7 +94,15 @@ function writeSlot(slot: number, settings: BandSettings) {
   for (const field of bandFields) bandParameter(slot, field).set(settings[field]);
 }
 
-export type ContinuousField = 'frequency' | 'gain' | 'q';
+export type ContinuousField =
+  | 'frequency'
+  | 'gain'
+  | 'q'
+  | 'range'
+  | 'threshold'
+  | 'ratio'
+  | 'attack'
+  | 'release';
 
 /** A band's continuous settings, or some of them. */
 export type ContinuousValues = Partial<Record<ContinuousField, number>>;

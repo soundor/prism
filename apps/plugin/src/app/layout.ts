@@ -11,5 +11,5 @@ export const EDGE = 10;
 
 export const METER_WIDTH = 62;
 export const GRAPH_WIDTH = EDITOR_WIDTH - 2 * EDGE - GAP - METER_WIDTH;
-export const GRAPH_HEIGHT = 516;
-export const INSPECTOR_HEIGHT = 104;
+export const GRAPH_HEIGHT = 472;
+export const INSPECTOR_HEIGHT = 148;
