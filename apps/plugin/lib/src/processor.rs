@@ -1,6 +1,7 @@
 //! The audio side: the [`Engine`] run over each block the host sends, and
 //! the output measured for the editor's meter and analyzer.
 
+use soundor::StateSnapshot;
 use soundor::prelude::*;
 
 use crate::analyzer::{self, Analyzer, Measured, SPECTRUM_LENGTH};
@@ -8,10 +9,15 @@ use crate::engine::{Engine, Settings};
 use crate::meter::Meter;
 use crate::parameters::{BANDS, BandParameters, band_parameters};
 
-fn settings<'a>(p: &Parameters, solo_band: u8, bands: &'a [BandParameters; BANDS]) -> Settings<'a> {
+fn settings<'a>(
+    p: &Parameters,
+    state: &StateSnapshot,
+    bands: &'a [BandParameters; BANDS],
+) -> Settings<'a> {
     Settings {
         bands,
-        solo_band,
+        solo_band: state.solo_band,
+        delta_listening: state.delta_listening,
         bypass: p.bypass,
         auto_gain: p.auto_gain,
         input_gain: f64::from(p.input_gain),
@@ -35,7 +41,7 @@ impl Processor for PluginProcessor {
         self.engine = Some(Engine::new(
             ctx.sample_rate,
             ctx.layout.main_output_channels() == 1,
-            &settings(ctx.params, ctx.state.solo_band, &bands),
+            &settings(ctx.params, ctx.state, &bands),
         ));
         self.meter = Some(Meter::new(ctx.sample_rate));
         self.analyzer = Some(Analyzer::new(ctx.sample_rate));
@@ -48,7 +54,7 @@ impl Processor for PluginProcessor {
             return;
         };
         let bands = band_parameters(ctx.params);
-        let settings = settings(ctx.params, ctx.state.solo_band, &bands);
+        let settings = settings(ctx.params, ctx.state, &bands);
         analyzer.configure(if ctx.editors.open() {
             analyzer::Settings::from_state(ctx.state)
         } else {

@@ -416,3 +416,94 @@ test('Auto Gain follows the bands, the editor and the host, beside the output ga
   expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
   expect((await plugin.parameter('Output gain').get()).plain).toBeCloseTo(-6, 3);
 });
+
+test('delta plays what the EQ changes, ends as the editor closes, and is not saved', async () => {
+  const plugin = await open();
+  const delta = plugin.getByRole('togglebutton', { name: 'Delta Listening', exact: true });
+  const badge = plugin.getByText('DELTA LISTENING', { exact: true });
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await enter(plugin, 'Gain', '12');
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(12, 1);
+
+  await delta.click();
+  await expect(delta).toBeChecked();
+  await expect(badge).toBeVisible();
+  const difference = 20 * Math.log10(10 ** (12 / 20) - 1);
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(difference, 1);
+
+  // The host's bypass comes first, and leaves delta on.
+  await plugin.parameter('Bypass').set({ plain: 1 });
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(0, 1);
+  await expect(badge).toBeHidden();
+  await plugin.parameter('Bypass').set({ plain: 0 });
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(difference, 1);
+  await expect(badge).toBeVisible();
+
+  await plugin.host.closeEditor();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(12, 1);
+  await plugin.openEditor();
+  await expect(delta).not.toBeChecked();
+  await delta.click();
+  await expect(delta).toBeChecked();
+
+  // Into the same instance, then into a new one.
+  const state = await plugin.host.getState();
+  expect(new TextDecoder().decode(state.component)).not.toMatch(/delta/i);
+  await plugin.host.setState(state);
+  await expect(delta).not.toBeChecked();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(12, 1);
+  await delta.click();
+  await expect(delta).toBeChecked();
+  await plugin.host.recreate();
+  await plugin.host.setState(state);
+  await plugin.openEditor();
+  await expect(delta).not.toBeChecked();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(12, 1);
+});
+
+test('an audition pauses delta, and loading a preset ends it', async () => {
+  const plugin = await open();
+  const delta = plugin.getByRole('togglebutton', { name: 'Delta Listening', exact: true });
+  const audition = async () => {
+    await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
+    await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
+    await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
+  };
+  await delta.click();
+  expect(await gainAt(plugin, 1000)).toBeLessThan(-100);
+  await audition();
+  expect(Math.abs(await gainAt(plugin, 1000))).toBeLessThan(0.2);
+  await plugin.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(delta).toBeChecked();
+  expect(await gainAt(plugin, 1000)).toBeLessThan(-100);
+
+  await audition();
+  await plugin.getByRole('button', { name: 'Load', exact: true }).click();
+  await expect(delta).not.toBeChecked();
+  expect(Math.abs(await gainAt(plugin, 1000))).toBeLessThan(0.2);
+});
+
+test('delta with a solo plays what that band changes', async () => {
+  const plugin = await open();
+  const delta = plugin.getByRole('togglebutton', { name: 'Delta Listening', exact: true });
+  const solo = plugin.getByRole('togglebutton', { name: 'Solo band', exact: true });
+  await plugin.parameter('Band 1 active').set({ plain: 1 });
+  await plugin.parameter('Band 1 gain').set({ plain: 6 });
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  await enter(plugin, 'Gain', '12');
+  const change = (from: number, to: number) => 20 * Math.log10(10 ** (to / 20) - 10 ** (from / 20));
+
+  await delta.click();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(change(0, 18), 1);
+  await solo.click();
+  await expect(delta).toBeChecked();
+  await expect(plugin.getByText('DELTA · BAND 2', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(change(6, 18), 1);
+  await delta.click();
+  await expect(solo).toBeChecked();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(0, 1);
+
+  await delta.click();
+  await plugin.host.closeEditor();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(18, 1);
+});

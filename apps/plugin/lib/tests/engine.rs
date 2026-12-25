@@ -13,6 +13,7 @@ const BLOCK: usize = 256;
 struct Block {
     bands: [BandParameters; BANDS],
     solo_band: u8,
+    delta_listening: bool,
     bypass: bool,
     auto_gain: bool,
     input_gain: f64,
@@ -24,6 +25,7 @@ impl Default for Block {
         Self {
             bands: [BandParameters::default(); BANDS],
             solo_band: 0,
+            delta_listening: false,
             bypass: false,
             auto_gain: false,
             input_gain: 0.0,
@@ -70,6 +72,7 @@ fn render(
         Settings {
             bands: &block.bands,
             solo_band: block.solo_band,
+            delta_listening: block.delta_listening,
             bypass: block.bypass,
             auto_gain: block.auto_gain,
             input_gain: block.input_gain,
@@ -310,7 +313,16 @@ fn change(before: Block, after: Block) -> f64 {
 #[test]
 fn changes_do_not_click() {
     let base = bell(150.0, 12.0);
-    let cases: [(&str, Block, Block); 10] = [
+    let delta = Block {
+        delta_listening: true,
+        ..with(&[(0, base)])
+    };
+    let delta_of = |solo_band| Block {
+        delta_listening: true,
+        solo_band,
+        ..with(&[(0, base), (1, bell(300.0, -12.0))])
+    };
+    let cases: [(&str, Block, Block); 19] = [
         ("gain", with(&[(0, base)]), with(&[(0, bell(150.0, -12.0))])),
         (
             "frequency",
@@ -364,6 +376,43 @@ fn changes_do_not_click() {
             Block {
                 bypass: true,
                 ..with(&[(0, base)])
+            },
+        ),
+        ("delta", with(&[(0, base)]), delta),
+        ("delta off", delta, with(&[(0, base)])),
+        (
+            "delta to solo",
+            delta,
+            Block {
+                solo_band: 1,
+                ..with(&[(0, base)])
+            },
+        ),
+        (
+            "solo to delta",
+            Block {
+                solo_band: 1,
+                ..with(&[(0, base)])
+            },
+            delta,
+        ),
+        ("solo within delta", delta_of(0), delta_of(1)),
+        ("solo ends within delta", delta_of(1), delta_of(0)),
+        ("another solo within delta", delta_of(1), delta_of(2)),
+        (
+            "delta ends within a solo",
+            delta_of(1),
+            Block {
+                delta_listening: false,
+                ..delta_of(1)
+            },
+        ),
+        (
+            "delta to bypass",
+            delta,
+            Block {
+                bypass: true,
+                ..delta
             },
         ),
         (

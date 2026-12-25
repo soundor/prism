@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Delta listening, the **Delta** button beside **Bypass**, plays only what the EQ changes, or with a band soloed, only what that band changes. It ends when the editor closes or a preset loads, and is never saved.
 * Preset auditions change playback without editing EQ controls, saved settings, or undo history. Closing the editor ends the audition immediately.
 * A/B sides keep their own preset selections. Projects with legacy A/B snapshots and interrupted auditions are migrated on restore.
 

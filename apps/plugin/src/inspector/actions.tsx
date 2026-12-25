@@ -26,6 +26,7 @@ export function Actions({
 }) {
   const theme = useTheme();
   const soloBand = useStateValue(state.soloBand);
+  const delta = useStateValue(state.deltaListening);
   const canSolo = slot !== null && on === true;
   const several = count > 1;
   const deleteLabel = several ? `Delete ${count} bands` : 'Delete band';
@@ -60,7 +61,9 @@ export function Actions({
           slot === null
             ? 'Solo works on one band'
             : canSolo
-              ? 'Solo: hear this band alone'
+              ? delta
+                ? 'Solo: hear what this band changes'
+                : 'Solo: hear this band alone'
               : 'Turn the band on to solo it'
         }
         checked={canSolo && slot === soloBand}

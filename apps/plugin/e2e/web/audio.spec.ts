@@ -141,6 +141,55 @@ test('undo and redo change what you hear', async ({ page }) => {
   await expectLevel(page, TONE_DBFS + 6);
 });
 
+test('delta plays and meters only what the EQ changes', async ({ page }) => {
+  await play(page, '1 kHz sine');
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await enter(page, 'Gain', '12');
+  await expectLevel(page, TONE_DBFS + 12);
+
+  const delta = header(page).getByRole('button', { name: 'Delta Listening', exact: true });
+  await expect(delta).toHaveAttribute('aria-pressed', 'false');
+  await delta.focus();
+  await delta.press('Space');
+  await expect(delta).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('DELTA LISTENING', { exact: true })).toBeVisible();
+  const difference = 20 * Math.log10(10 ** (12 / 20) - 1);
+  await expectLevel(page, TONE_DBFS + difference);
+  await enter(page, 'Output gain', '-6');
+  await expectLevel(page, TONE_DBFS + difference - 6);
+  // Flat, the EQ changes nothing: the meter falls to its floor.
+  await enter(page, 'Gain', '0');
+  await expect.poll(() => level(page), { timeout: 5000 }).toBeLessThanOrEqual(-60);
+
+  const bypass = header(page).getByRole('button', { name: 'Global bypass' });
+  await bypass.click();
+  await expectLevel(page, TONE_DBFS);
+  await expect(page.getByText('DELTA LISTENING', { exact: true })).toBeHidden();
+  await bypass.click();
+  await delta.click();
+  await expectLevel(page, TONE_DBFS - 6);
+
+  // Switching A/B ends it.
+  await delta.click();
+  await expect(delta).toHaveAttribute('aria-pressed', 'true');
+  await header(page).getByRole('radio', { name: 'B', exact: true }).click();
+  await expect(delta).toHaveAttribute('aria-pressed', 'false');
+  await expectLevel(page, TONE_DBFS);
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await delta.click();
+  // Of two bands, a solo leaves what its own changes: 6 dB more, then 12 dB on top.
+  await enter(page, 'Gain', '6');
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await enter(page, 'Gain', '12');
+  const change = (from: number, to: number) =>
+    TONE_DBFS + 20 * Math.log10(10 ** (to / 20) - 10 ** (from / 20));
+  await expectLevel(page, change(0, 18));
+  await page.getByLabel('Solo band', { exact: true }).click();
+  await expect(delta).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('DELTA · BAND 2', { exact: true })).toBeVisible();
+  await expectLevel(page, change(6, 18));
+});
+
 test('audition changes the measured audio while the committed EQ stays in the editor', async ({
   page,
 }) => {

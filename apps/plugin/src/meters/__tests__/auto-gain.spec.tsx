@@ -10,6 +10,7 @@ import {
 import { history } from 'soundor:history';
 import { parameters } from 'soundor:parameters';
 import { presets } from 'soundor:presets';
+import { state } from 'soundor:state';
 import { expect, test } from 'vitest';
 
 import { App } from '../../app/app';
@@ -78,6 +79,39 @@ test('shows the gain the processor applies, and none while off', async () => {
     await act(() => publishStream('compensation', decibels));
     expect(reading().text).toBe(text);
   }
+});
+
+test('says it is paused, and why, while something else is heard', async () => {
+  const user = userEvent.setup();
+  await render(<App />);
+  await act(() => {
+    parameters.band1Active.set(true);
+    state.soloBand.set(1);
+  });
+  // Off, there is nothing to pause.
+  expect(reading().text).toBe('— dB');
+  await act(() => parameters.autoGain.set(true));
+  const expectPaused = (why: string) => {
+    expect(reading().text).toBe('Paused');
+    expect(screen.getByLabelText(`Auto Gain compensation: paused ${why}`)).toBeTruthy();
+    expect(toggle()).toBeChecked();
+  };
+  expectPaused('while a band is soloed');
+  await act(() => state.deltaListening.set(true));
+  expectPaused('while Delta is on');
+  await act(() => testParameters.set('bypass', true));
+  expectPaused('while Prism is bypassed');
+  await user.pointer({ target: reading() });
+  expect(await screen.findByText('Auto Gain is paused while Prism is bypassed.')).toBeTruthy();
+
+  await act(() => {
+    testParameters.set('bypass', false);
+    state.deltaListening.set(false);
+    // A solo waits while its band is off, and Auto Gain applies again.
+    parameters.band1Enabled.set(false);
+    publishStream('compensation', -2.4);
+  });
+  expect(reading().text).toBe('−2.4 dB');
 });
 
 test('leaves the output gain as it is set', async () => {

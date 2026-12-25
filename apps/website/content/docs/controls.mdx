@@ -16,7 +16,7 @@ Each band has a filter type, a frequency (10 Hz to 30 kHz), and the settings its
 
 A 6 dB/oct cut has no Q. Each band also processes **Stereo**, **Left**, **Right**, **Mid** or **Side**; a band that is not stereo shows L, R, M or S beside its marker. On a mono track, Right and Side bands have no effect.
 
-A band can be **bypassed** (it stays in place, with a hollow marker and a dashed curve) or **soloed** (you hear the part of the spectrum it shapes, and the others dim: a bell, notch or band pass as a band pass at its frequency and Q, a low shelf or low cut below its frequency, a high shelf or high cut above it). **Bypass** at the top right bypasses the whole EQ and takes precedence over solo.
+A band can be **bypassed** (it stays in place, with a hollow marker and a dashed curve) or **soloed** (you hear the part of the spectrum it shapes, and the others dim: a bell, notch or band pass as a band pass at its frequency and Q, a low shelf or low cut below its frequency, a high shelf or high cut above it). **Bypass** at the top right bypasses the whole EQ and takes precedence over solo and [delta listening](#delta-listening).
 
 Only one band can be soloed at a time. Bypassing that band pauses solo until you turn it back on. Deleting the band, loading a preset, switching A/B, or closing the plugin window clears solo. Preset audition temporarily plays without solo. Canceling the audition lets you resume soloing the band. Solo is for checking a band, so it is not saved with your project, and undo skips it.
 
@@ -92,11 +92,31 @@ Auto Gain is an estimate, worked out from the EQ's response and not measured fro
 - Equal power is not exactly equal loudness. Trust your ears, and use **OUT** for the rest.
 - It turns up by 12 dB at most, and down by 48 dB, whatever the EQ takes out or adds.
 
-While a band is soloed or Prism is bypassed, Auto Gain is suspended and reads 0.0 dB.
+While a band is soloed, [delta listening](#delta-listening) is on, or Prism is bypassed, Auto Gain is paused: the reading says **Paused**, and pointing at it tells you why.
+
+## Delta listening
+
+The **Delta** button at the top right, beside **Bypass**, plays only what your EQ changes: the sound after the bands minus the sound before them. Use it to check that a cut takes out the noise you were after and not part of the voice, or to hear what a boost really adds.
+
+| To hear                             | Use                                |
+| ----------------------------------- | ---------------------------------- |
+| The sound without the EQ            | **Bypass**                         |
+| The part of the sound a band covers | **Solo** on a band                 |
+| What all the bands together change  | **Delta**                          |
+| What one band changes               | **Delta** and **Solo** on the band |
+
+- An EQ that changes nothing is silent. Cuts and boosts both make sound, so Delta does not tell you which is which.
+- The filters also shift the phase of the sound, and Delta plays that too. You may hear sound where the curve is flat, and a steep cut can sound louder than what it removes.
+- The **IN** and **OUT** gains still apply. Auto Gain is left out while Delta is on, and its switch stays as you set it.
+- The output meters, the Post spectrum and the spectrogram show the difference. The curves still show your EQ, and you can edit it as you listen.
+
+Solo a band while Delta is on to hear only what that band changes, for example the highs a shelf adds. The graph then says **DELTA · BAND 4**. Each band is compared with the sound reaching it from the bands before it. Turning either one off leaves the other on. While Prism is bypassed you hear the bypassed sound, and Delta stays on but paused until bypass ends. Preset audition also pauses it until you cancel.
+
+Delta is for checking, so it is not saved with your project, in presets or in A/B, your DAW cannot automate it, and undo skips it. Loading a preset, switching A/B, opening a project, or closing the plugin window turns it off. **Turn it off before you export** with the window open: the export would contain the difference instead of the full sound.
 
 ## Theme
 
-The sun and moon switch at the top right, beside **Bypass**, chooses the light or the dark theme. Prism opens dark at first, then in the theme you last chose, in every project.
+The sun and moon switch at the top right chooses the light or the dark theme. Prism opens dark at first, then in the theme you last chose, in every project.
 
 ## Keyboard
 

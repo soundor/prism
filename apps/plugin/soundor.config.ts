@@ -218,6 +218,15 @@ export default defineSoundorConfig({
       // One-based band slot; zero means no solo. For listening while the editor
       // is open: never saved or undone, and not part of presets or A/B.
       soloBand: { type: 'uint8', default: 0, audio: true, lifetime: 'editor', preset: 'reset' },
+      // Plays what the bands change instead of their output, or what the soloed
+      // band changes; it lives as solo does.
+      deltaListening: {
+        type: 'boolean',
+        default: false,
+        audio: true,
+        lifetime: 'editor',
+        preset: 'reset',
+      },
       analyzerMode: { type: 'AnalyzerMode', default: 'prePost', audio: true },
       analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192', audio: true },
       analyzerWindow: { type: 'AnalyzerWindow', default: 'hann', audio: true },
@@ -239,7 +248,7 @@ export default defineSoundorConfig({
       // over the last 50 ms so that a frame of the editor misses none.
       outputLevels: { type: 'buffer<float32>', maxLength: 2 },
       // The gain Auto Gain applies now, in dB: 0 while it is off, paused by a
-      // solo, or bypassed.
+      // solo or delta listening, or bypassed.
       compensation: { type: 'float32' },
       // The spectrum as it is drawn, in dBFS at each of the graph's 320 grid
       // frequencies: before the EQ, after it, then the latter's held peaks.
