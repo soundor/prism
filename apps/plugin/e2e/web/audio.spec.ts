@@ -1,3 +1,7 @@
+/// <reference lib="dom" />
+
+import { readFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
 
 // What you hear, through the processor: each test plays a source and reads
@@ -13,7 +17,8 @@ const header = (page: Page) => page.getByRole('toolbar', { name: 'Prism', exact:
 
 /** The left channel's output level, in dBFS. */
 async function level(page: Page) {
-  const meter = page.getByRole('progressbar', { name: 'Output level, left' });
+  // A modal hides the background meter from assistive technology while it still measures audio.
+  const meter = page.getByRole('progressbar', { name: 'Output level, left', includeHidden: true });
   return Number(await meter.getAttribute('aria-valuenow'));
 }
 
@@ -134,4 +139,57 @@ test('undo and redo change what you hear', async ({ page }) => {
   await expectLevel(page, TONE_DBFS);
   await header(page).getByRole('button', { name: 'Redo', exact: true }).click();
   await expectLevel(page, TONE_DBFS + 6);
+});
+
+test('audition changes the measured audio while the committed EQ stays in the editor', async ({
+  page,
+}) => {
+  await play(page, '1 kHz sine');
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await enter(page, 'Gain', '6');
+  await expectLevel(page, TONE_DBFS + 6);
+  await header(page).getByRole('button', { name: 'Open preset browser' }).click();
+  const browser = page.getByRole('dialog', { name: 'Presets' });
+  await browser.getByRole('option', { name: 'Rumble Cleanup' }).click();
+  await browser.getByRole('switch', { name: 'Audition' }).click();
+  await expect(browser.getByText('Auditioning Rumble Cleanup')).toBeVisible();
+  await expectLevel(page, TONE_DBFS);
+  await expect(page.getByText('1/24', { exact: true })).toBeAttached();
+  await browser.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expectLevel(page, TONE_DBFS + 6);
+});
+
+test('the browser migrates an interrupted legacy audition before playing the project', async ({
+  page,
+}) => {
+  const legacy = await readFile(
+    new URL('../../lib/tests/fixtures/v1-audition.json', import.meta.url),
+    'utf8',
+  );
+  // Seed the project record written by Soundor Web 0.26 and earlier.
+  await page.evaluate(async (document) => {
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('soundor/dev.soundor.prism', 2);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const transaction = db.transaction('storage', 'readwrite');
+        transaction.objectStore('storage').put(document, 'soundor:snapshot:v1');
+        transaction.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        transaction.onabort = () => {
+          db.close();
+          reject(transaction.error);
+        };
+      };
+    });
+  }, legacy);
+  await page.reload();
+  await expect(header(page).getByRole('radio', { name: 'B', exact: true })).toBeChecked();
+  await play(page, '1 kHz sine');
+  await expectLevel(page, TONE_DBFS + 4);
+  await header(page).getByRole('radio', { name: 'A', exact: true }).click();
+  await expectLevel(page, TONE_DBFS + 3);
 });

@@ -1,4 +1,4 @@
-import { testParameters, testState } from '@soundor/testing-library';
+import { testParameters } from '@soundor/testing-library';
 import {
   act,
   publishStream,
@@ -10,15 +10,12 @@ import {
 import { history } from 'soundor:history';
 import { parameters } from 'soundor:parameters';
 import { presets } from 'soundor:presets';
-import { state } from 'soundor:state';
 import { expect, test } from 'vitest';
 
 import { App } from '../../app/app';
 import { setTheme } from '../../app/theme';
-import { audition, endAudition } from '../../presets/audition';
 import { copyCompare, switchCompare } from '../../presets/compare';
 import { loadPreset } from '../../presets/library';
-import { captureSetup } from '../../presets/setup';
 
 const toggle = () => screen.getByRole('togglebutton', { name: 'Auto Gain' });
 const reading = () => screen.getByLabelText(/^Auto Gain compensation: /);
@@ -134,28 +131,17 @@ test('presets hold it, and ones without it turn it off', async () => {
   // A file as Prism wrote it before Auto Gain.
   const file = JSON.parse(presets.export(ref).text) as { parameters: Record<string, unknown> };
   delete file.parameters['autoGain'];
-  const old = await presets.import(JSON.stringify({ ...file, name: 'Old' }));
+  const old = await presets.import(JSON.stringify({ ...file, schema: 1, name: 'Old' }));
   parameters.autoGain.set(true);
   presets.load(old);
   expect(parameters.autoGain.get()).toBe(false);
 });
 
-test('an audition plays the preset’s own, then puts back yours', () => {
+test('an audition carries its own Auto Gain without editing the parameter', () => {
   parameters.autoGain.set(true);
-  audition(vocalPresence);
-  expect(parameters.autoGain.get()).toBe(false);
-  endAudition();
+  presets.audition.start(vocalPresence);
+  expect(presets.audition.get()?.value.parameters.autoGain).toBe(false);
   expect(parameters.autoGain.get()).toBe(true);
-});
-
-test('a project saved during an audition by an earlier release comes back with it off', () => {
-  const { autoGain: _, ...setup } = captureSetup();
-  testState.restore({
-    version: 1,
-    parameters: { band1Active: true },
-    state: { audition: { setup } },
-  });
-  expect(state.audition.get()?.setup.autoGain).toBe(false);
-  endAudition();
-  expect(parameters.autoGain.get()).toBe(false);
+  presets.audition.stop();
+  expect(parameters.autoGain.get()).toBe(true);
 });

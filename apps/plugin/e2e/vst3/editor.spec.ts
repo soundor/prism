@@ -91,21 +91,98 @@ test('a factory preset picked in the editor reaches the processor', async () => 
   expect(Math.abs(await gainAt(plugin, 1000))).toBeLessThan(0.2);
 });
 
-test('an audition reaches the processor, and an editor closed during one brings the settings back', async () => {
+test('audition changes only playback, ends on editor close, and is absent from saved state', async () => {
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
   await enter(plugin, 'Gain', '6');
+  await plugin.getByRole('radio', { name: 'B', exact: true }).click();
+  await plugin.getByRole('radio', { name: 'A', exact: true }).click();
+  const original = await plugin.host.getState();
   await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
   await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
   await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
-  await expect(plugin.getByText('Cancel restores your settings', { exact: true })).toBeVisible();
+  await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
   expect(await gainAt(plugin, 20)).toBeLessThan(-40);
+  expect((await plugin.parameter('Band 1 type').get()).display).toBe('Bell');
+  expect((await plugin.parameter('Band 1 gain').get()).plain).toBeCloseTo(6, 3);
+
+  const saved = await plugin.host.getState();
+  expect(saved.component).toEqual(original.component);
+  expect(new TextDecoder().decode(saved.component)).not.toContain('audition');
+
+  await plugin.getByRole('option', { name: 'Kick Tighten', exact: true }).click();
+  await expect(plugin.getByText('Auditioning Kick Tighten', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 20)).toBeGreaterThan(1);
 
   await plugin.host.closeEditor();
-  await plugin.openEditor();
-  await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
   expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
   expect(Math.abs(await gainAt(plugin, 20))).toBeLessThan(0.2);
+
+  await plugin.host.recreate();
+  await plugin.host.setState(saved);
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
+  await plugin.openEditor();
+  await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
+  await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
+  await expect(plugin.getByRole('switch', { name: 'Audition', exact: true })).not.toBeChecked();
+});
+
+test('audition pauses solo and lets host automation through when it ends', async () => {
+  const plugin = await open();
+  await plugin.getByRole('button', { name: 'Add band', exact: true }).click();
+  const solo = plugin.getByRole('togglebutton', { name: 'Solo band', exact: true });
+  await solo.click();
+  const soloGain = await gainAt(plugin, 100);
+  expect(soloGain).toBeLessThan(-15);
+
+  const openBrowser = plugin.getByRole('button', { name: 'Open preset browser', exact: true });
+  const start = async () => {
+    await openBrowser.click();
+    await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
+    await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
+    await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
+  };
+  await start();
+  const auditionGain = await gainAt(plugin, 100);
+  expect(auditionGain).toBeGreaterThan(-5);
+
+  const output = plugin.parameter('Output gain');
+  await output.set({ plain: -6 });
+  expect(await gainAt(plugin, 100)).toBeCloseTo(auditionGain, 1);
+  await plugin.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(solo).toBeChecked();
+  expect(await gainAt(plugin, 100)).toBeCloseTo(soloGain - 6, 1);
+
+  await start();
+  await plugin.getByRole('button', { name: 'Load', exact: true }).click();
+  await expect(plugin.getByText('SOLO · BAND 1', { exact: true })).toBeHidden();
+  expect(await gainAt(plugin, 100)).toBeCloseTo(auditionGain, 1);
+});
+
+test('offline rendering uses the committed sound during an audition', async () => {
+  const plugin = await launchPlugin({ sampleRate: 48_000, blockSize: 512, processMode: 'offline' });
+  await plugin.parameter('Output gain').set({ plain: -6 });
+  await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
+  await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
+  await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
+  await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 20)).toBeCloseTo(-6, 1);
+});
+
+test('legacy audition recovery restores audio before creating an editor', async () => {
+  const plugin = await open();
+  const component = await readFile(
+    new URL('../../lib/tests/fixtures/v1-audition.json', import.meta.url),
+  );
+  await plugin.host.recreate();
+  await plugin.host.setState({ component, controller: new Uint8Array() });
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(4, 1);
+  expect((await plugin.parameter('Output gain').get()).plain).toBeCloseTo(-2, 3);
+  await plugin.openEditor();
+  await expect(plugin.getByRole('radio', { name: 'B', exact: true })).toBeChecked();
+  await plugin.getByRole('radio', { name: 'A', exact: true }).click();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(3, 1);
+  expect((await plugin.parameter('Band 12 frequency').get()).plain).toBeCloseTo(4321, 1);
 });
 
 /** A folder of the test's own, removed after it. */

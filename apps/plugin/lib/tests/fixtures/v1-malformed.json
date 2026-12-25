@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "preset": { "source": "factory", "id": "init", "name": "Init" },
+  "parameters": { "bypass": true, "band1Active": true, "band1Gain": 8, "outputGain": -2 },
+  "state": {
+    "compareOther": { "bands": "invalid", "inputGain": 0, "outputGain": 0 },
+    "audition": {
+      "setup": {
+        "bands": [{ "active": true, "enabled": true, "type": "unknown", "frequency": 90 }],
+        "inputGain": 0,
+        "outputGain": 0
+      }
+    },
+    "analyzerMode": "off"
+  }
+}

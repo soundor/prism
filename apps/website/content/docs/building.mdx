@@ -21,3 +21,9 @@ Run `pnpm build:vst3`. Copy `apps/plugin/.soundor/dist/vst3/Soundor Prism.vst3` 
 ## Website
 
 Run `pnpm website` to open the site and demo on `http://localhost:3000`. Run `pnpm check` for format, lint, type, UI, DSP and site build checks, and `pnpm test:e2e` for the browser tests. `pnpm build` prerenders the Fumadocs site and copies the playable web build into `apps/website/dist/client`.
+
+## Saved document compatibility
+
+Schema 2 stores the inactive A/B side as a Soundor preset value. Soundor captures the preset-participating values and their selection together, and the same API applies them on a switch. Preset audition uses Soundor’s runtime overlay and ends with the owning editor. Project and user preset serialization read the underlying settings.
+
+The Rust migration in `apps/plugin/lib/src/migrate.rs` converts schema 1 snapshots by band slot into schema 2 preset documents. It also recovers the original EQ from an interrupted legacy audition before either runtime restores the project, even without an editor. The migration leaves the saved project’s selected preset and view settings intact. A converted comparison has no preset association because the old snapshot never stored one. Soundor migrates nested native preset values independently. Keep the conversion’s target version fixed at 2 when adding a later migration.
