@@ -85,6 +85,24 @@ test('a band boosted in the editor raises the level, and bypass takes the boost 
   await expectLevel(page, TONE_DBFS);
 });
 
+test('a dynamic band turns the level down past its threshold, by its ratio and no further than its range', async ({
+  page,
+}) => {
+  await play(page, '1 kHz sine');
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await page.getByLabel('Dynamics', { exact: true }).click();
+  await enter(page, 'Dynamic range', '-12');
+  await enter(page, 'Threshold', '-22');
+  // 10 dB over the threshold, 2:1.
+  await expectLevel(page, TONE_DBFS - 5);
+  await expect(page.getByLabel(/^Dynamic: −(4\.9|5\.[01]) dB$/)).toBeVisible();
+  await enter(page, 'Dynamic range', '3');
+  await expectLevel(page, TONE_DBFS + 3);
+  await expect(page.getByLabel('At limit: +3.0 dB')).toBeVisible();
+  await enter(page, 'Threshold', '-6');
+  await expectLevel(page, TONE_DBFS);
+});
+
 test('output gain changes the level', async ({ page }) => {
   await play(page, '1 kHz sine');
   await expectLevel(page, TONE_DBFS);

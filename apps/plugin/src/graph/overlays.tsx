@@ -10,6 +10,7 @@ import {
   hasGain,
   hasQ,
   hasSlope,
+  isDynamic,
   slopeDecibels,
   type Band,
 } from '../bands/catalog';
@@ -99,6 +100,7 @@ export function tooltipText(band: Band, fine: boolean): string {
   const parts = [`${band.slot} · ${filterTypeLabel(band.type)}`, formatFrequency(band.frequency)];
   if (hasGain(band.type)) parts.push(formatGain(band.gain));
   if (hasQ(band.type, band.slope)) parts.push(`Q ${formatQ(band.q)}`);
+  if (isDynamic(band)) parts.push(`Range ${formatGain(band.range)}`);
   if (hasSlope(band.type)) parts.push(`${slopeDecibels[band.slope]} dB/oct`);
   const badge = channelBadges[band.channel];
   if (badge) parts.push(badge);
@@ -261,8 +263,8 @@ export function AuditionStatus({ name, onStop }: { name: string; onStop: () => v
   );
 }
 
-/** What the phase view shows, at the plot's top left. */
-export function PhaseCaption() {
+/** What the phase view shows, at the plot's top left; `live` when dynamics move it. */
+export function PhaseCaption({ live }: { live: boolean }) {
   const theme = useTheme();
   const { inner, rect } = usePlotCoordinates();
   return (
@@ -282,7 +284,9 @@ export function PhaseCaption() {
         PHASE RESPONSE
       </Text>
       <Text style={textStyle(theme, 'caption', theme.color.displayMuted)}>
-        Of the current minimum-phase filters · display only
+        {live
+          ? 'Live, with the dynamic gain now · display only'
+          : 'Of the current minimum-phase filters · display only'}
       </Text>
     </View>
   );

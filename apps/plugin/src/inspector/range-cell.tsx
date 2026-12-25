@@ -1,21 +1,26 @@
-import { Knob, ValueField, type RangeParameter } from '@soundor/components';
-import { useRef, useState } from 'react';
+import {
+  Knob,
+  ValueField,
+  type MixedRangeProps,
+  type RangeParameter,
+  type ValueFieldProps,
+} from '@soundor/components';
+import { useCallback, useRef, useState } from 'react';
 import { parameters } from 'soundor:parameters';
 
-import { bandParameterId } from '../bands/catalog';
-import { beginBandsEdit, type BandsEdit } from '../bands/edit';
-import { useSelection } from '../bands/selection';
+import { bandParameterId, type Band } from '../bands/catalog';
+import { beginBandsEdit, type BandsEdit, type ContinuousField } from '../bands/edit';
+import { getSelection, selectionSource } from '../bands/selection';
+import { sameItems, useSelector } from '../utils/store';
 
-// A knob and a value field for frequency, gain or Q. One band binds them to
-// its parameters. Several bands with one value edit them all to the same
+// The controls of a band's continuous settings: a knob and a value field, or
+// the field alone. One band binds them to its parameters. Several bands with one value edit them all to the same
 // value; several with different values edit each by the same offset (octaves
-// for frequency, dB for gain, a ratio for Q), which the field shows while it
+// for frequency, dB for levels, a ratio for the others), which the field shows while it
 // lasts and "Mixed" otherwise.
 
-export type RangeField = 'frequency' | 'gain' | 'q';
-
 export interface RangeSpec {
-  field: RangeField;
+  field: ContinuousField;
   /** What assistive technology calls the field. */
   label: string;
   fieldWidth: number;
@@ -36,49 +41,61 @@ export interface RangeSpec {
   };
 }
 
-const rangeParameter = (slot: number, field: RangeField) =>
+const rangeParameter = (slot: number, field: ContinuousField) =>
   (parameters as unknown as Record<string, RangeParameter>)[bandParameterId(slot, field)]!;
 
 /** The controls for one band, `slot`, or for the selected bands when it is null. */
 export function RangeControls({ spec, slot }: { spec: RangeSpec; slot: number | null }) {
-  if (slot !== null) return <SingleBand spec={spec} slot={slot} />;
-  return <SeveralBands spec={spec} />;
-}
-
-function SingleBand({ spec, slot }: { spec: RangeSpec; slot: number }) {
-  const parameter = rangeParameter(slot, spec.field);
+  const range = useRange(spec, slot);
   return (
     <>
-      <Knob
-        parameter={parameter}
-        size="sm"
-        showLabel={false}
-        showValue={false}
-        accessibilityLabel={`${spec.label} knob`}
-      />
-      <ValueField
-        parameter={parameter}
-        label=""
-        width={spec.fieldWidth}
-        format={spec.format}
-        parse={spec.parse}
-        accessibilityLabel={spec.label}
-      />
+      <RangeKnob spec={spec} range={range} />
+      <RangeField spec={spec} range={range} />
     </>
   );
 }
 
-/** Follows the selection's values itself, as the rest of the inspector does not. */
-function SeveralBands({ spec }: { spec: RangeSpec }) {
-  const bands = useSelection();
-  const first = bands[0]![spec.field];
-  const common = bands.every((band) => band[spec.field] === first) ? first : null;
+/**
+ * What the controls of one setting are bound to: a band's parameter, a value
+ * the selected bands share, or an offset for those that differ.
+ */
+export type Range =
+  | { kind: 'parameter'; props: { parameter: RangeParameter } }
+  | { kind: 'shared' | 'mixed'; props: MixedRangeProps };
+
+const every = () => true;
+
+/**
+ * One band's setting, by `slot`, or for null that of the selected bands, or
+ * of those of them that `among` picks: give it a stable function. It follows
+ * several bands' values itself, as the rest of the inspector does not.
+ */
+export function useRange(
+  spec: RangeSpec,
+  slot: number | null,
+  among: (band: Band) => boolean = every,
+): Range {
+  const values = useSelector(
+    selectionSource,
+    useCallback(
+      (selected: readonly Band[]) =>
+        slot === null ? selected.filter(among).map((band) => band[spec.field]) : NO_VALUES,
+      [slot, among, spec],
+    ),
+    sameItems,
+  );
   const edit = useRef<BandsEdit | null>(null);
   const [offset, setOffset] = useState<number | null>(null);
+  if (slot !== null)
+    return { kind: 'parameter', props: { parameter: rangeParameter(slot, spec.field) } };
 
   const gesture = {
     onChangeStart: () => {
-      edit.current = beginBandsEdit(bands, spec.field, `Change ${spec.label.toLowerCase()}`);
+      edit.current = beginBandsEdit(
+        getSelection().filter(among),
+        spec.field,
+        `Change ${spec.label.toLowerCase()}`,
+      );
     },
     onChangeEnd: () => {
       edit.current?.end();
@@ -86,66 +103,87 @@ function SeveralBands({ spec }: { spec: RangeSpec }) {
       setOffset(null);
     },
   };
-
-  if (common !== null) {
-    const props = {
-      ...gesture,
-      value: common,
-      min: spec.min,
-      max: spec.max,
-      scale: spec.scale,
-      onChange: (value: number) => edit.current?.update(() => value),
+  const first = values[0] ?? spec.min;
+  // An offset that has just made them alike is still an offset until it ends.
+  if (offset === null && values.every((value) => value === first))
+    return {
+      kind: 'shared',
+      props: {
+        ...gesture,
+        value: first,
+        min: spec.min,
+        max: spec.max,
+        scale: spec.scale,
+        onChange: (value: number) => edit.current?.update(() => value),
+      },
     };
-    return (
-      <>
-        <Knob
-          {...props}
-          size="sm"
-          showLabel={false}
-          showValue={false}
-          accessibilityLabel={`${spec.label} knob`}
-        />
-        <ValueField
-          {...props}
-          width={spec.fieldWidth}
-          format={spec.format}
-          parse={spec.parse}
-          accessibilityLabel={spec.label}
-        />
-      </>
-    );
-  }
-
-  const props = {
-    ...gesture,
-    mixed: true,
-    mixedStart: 0,
-    mixedLabel: offset === null ? 'Mixed' : spec.offset.format(offset),
-    value: 0,
-    min: spec.offset.min,
-    max: spec.offset.max,
-    step: spec.offset.step,
-    onChange: (value: number) => {
-      setOffset(value);
-      edit.current?.update((start) => spec.offset.apply(start, value));
+  return {
+    kind: 'mixed',
+    props: {
+      ...gesture,
+      mixed: true,
+      mixedStart: 0,
+      mixedLabel: offset === null ? 'Mixed' : spec.offset.format(offset),
+      value: 0,
+      min: spec.offset.min,
+      max: spec.offset.max,
+      step: spec.offset.step,
+      onChange: (value: number) => {
+        setOffset(value);
+        edit.current?.update((start) => spec.offset.apply(start, value));
+      },
     },
   };
+}
+
+const NO_VALUES: readonly number[] = [];
+
+/** A control bound to a parameter does not carry on as one of several bands. */
+const keyOf = (range: Range) => (range.kind === 'parameter' ? 'one' : 'several');
+
+/** What assistive technology calls the setting: an offset while the bands differ. */
+const nameOf = (spec: RangeSpec, range: Range) =>
+  range.kind === 'mixed' ? `${spec.label} offset` : spec.label;
+
+function RangeKnob({ spec, range }: { spec: RangeSpec; range: Range }) {
   return (
-    <>
-      <Knob
-        {...props}
-        size="sm"
-        showLabel={false}
-        showValue={false}
-        accessibilityLabel={`${spec.label} offset knob`}
-      />
-      <ValueField
-        {...props}
-        width={spec.fieldWidth}
-        format={spec.offset.format}
-        parse={spec.offset.parse}
-        accessibilityLabel={`${spec.label} offset`}
-      />
-    </>
+    <Knob
+      key={keyOf(range)}
+      {...range.props}
+      size="sm"
+      showLabel={false}
+      showValue={false}
+      accessibilityLabel={`${nameOf(spec, range)} knob`}
+    />
+  );
+}
+
+export function RangeField({
+  spec,
+  range,
+  name = nameOf(spec, range),
+  disabled = false,
+  styles,
+}: {
+  spec: RangeSpec;
+  range: Range;
+  /** For assistive technology, where the setting's own name is not enough. */
+  name?: string;
+  disabled?: boolean;
+  styles?: ValueFieldProps['styles'];
+}) {
+  const { format, parse } = range.kind === 'mixed' ? spec.offset : spec;
+  return (
+    <ValueField
+      key={keyOf(range)}
+      {...range.props}
+      label=""
+      width={spec.fieldWidth}
+      format={format}
+      parse={parse}
+      disabled={disabled}
+      styles={styles}
+      accessibilityLabel={name}
+    />
   );
 }

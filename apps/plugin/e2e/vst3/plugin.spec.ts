@@ -62,6 +62,25 @@ test('a saved state brings the bands back', async () => {
   expect(gain(input, left!)).toBeLessThan(-80);
 });
 
+test('a dynamic band follows the level, and a saved state brings its dynamics back', async () => {
+  const vst3 = await launch();
+  await vst3.parameter('Band 1 active').set({ plain: 1 });
+  await vst3.parameter('Band 1 dynamics').set({ plain: 1 });
+  await vst3.parameter('Band 1 range').set({ plain: -12 });
+  await vst3.parameter('Band 1 threshold').set({ plain: -22 });
+  const loud = tone(1000);
+  const quiet = sine(1000, { seconds: 1, amplitude: 0.025 });
+  // The tone peaks 10 dB over the threshold, 2:1.
+  expect(gain(loud, (await process(vst3, loud))[0]!)).toBeCloseTo(-5, 1);
+  await process(vst3, quiet);
+  expect(gain(quiet, (await process(vst3, quiet))[0]!)).toBeCloseTo(0, 1);
+
+  const state = await vst3.getState();
+  await vst3.recreate();
+  await vst3.setState(state);
+  expect(gain(loud, (await process(vst3, loud))[0]!)).toBeCloseTo(-5, 1);
+});
+
 /** A wide 12 dB bell at 1 kHz in slot 1. */
 async function boost(vst3: Vst3Host) {
   await vst3.parameter('Band 1 active').set({ plain: 1 });

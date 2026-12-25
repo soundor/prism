@@ -31,7 +31,11 @@ test('shapes differ in how a band is drawn and listed, not in where', () => {
   const before = getBands();
   testParameters.set('band1Frequency', 2000);
   testParameters.set('band1Gain', -3);
+  testParameters.set('band1Threshold', -40);
   expect(sameShapes(before, getBands())).toBe(true);
+  testParameters.set('band1Dynamic', true);
+  expect(sameShapes(before, getBands())).toBe(false);
+  testParameters.set('band1Dynamic', false);
   testParameters.set('band1Type', 'notch');
   expect(sameShapes(before, getBands())).toBe(false);
 });

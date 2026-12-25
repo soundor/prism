@@ -10,6 +10,16 @@ export const GAIN_LIMIT = 30;
 export const Q_MIN = 0.025;
 export const Q_MAX = 40;
 export const IO_GAIN_LIMIT = 24;
+/** dBFS; the bottom is also where the threshold's meter starts. */
+export const THRESHOLD_MIN = -60;
+export const THRESHOLD_MAX = 0;
+export const RATIO_MIN = 1;
+export const RATIO_MAX = 20;
+/** Milliseconds. */
+export const ATTACK_MIN = 0.5;
+export const ATTACK_MAX = 200;
+export const RELEASE_MIN = 5;
+export const RELEASE_MAX = 2000;
 
 export const filterTypes = [
   { value: 'bell', label: 'Bell' },
@@ -53,6 +63,18 @@ export interface BandSettings {
   q: number;
   slope: Slope;
   channel: Channel;
+  /** Whether the gain moves with the level; only types with gain use it. */
+  dynamic: boolean;
+  /** The furthest the gain moves, in dB: down below zero, up above it. */
+  range: number;
+  /** dBFS. */
+  threshold: number;
+  /** dB over the threshold for each one left. */
+  ratio: number;
+  /** Milliseconds. */
+  attack: number;
+  /** Milliseconds. */
+  release: number;
 }
 
 export const defaultBand: BandSettings = {
@@ -64,6 +86,12 @@ export const defaultBand: BandSettings = {
   q: 0.707,
   slope: 'db24',
   channel: 'stereo',
+  dynamic: false,
+  range: -6,
+  threshold: -20,
+  ratio: 2,
+  attack: 10,
+  release: 120,
 };
 
 export const bandFields = [
@@ -75,6 +103,12 @@ export const bandFields = [
   'q',
   'slope',
   'channel',
+  'dynamic',
+  'range',
+  'threshold',
+  'ratio',
+  'attack',
+  'release',
 ] as const satisfies readonly (keyof BandSettings)[];
 
 export type BandField = (typeof bandFields)[number];
@@ -96,6 +130,14 @@ export interface Band extends BandSettings {
 /** Bell and shelves boost and cut; the other types sit on the 0 dB line. */
 export const hasGain = (type: FilterType) =>
   type === 'bell' || type === 'lowShelf' || type === 'highShelf';
+
+/** The band's gain moves with the level: its type has a gain, and dynamics are on. */
+export const isDynamic = (band: Pick<BandSettings, 'type' | 'dynamic'>) =>
+  band.dynamic && hasGain(band.type);
+
+/** Where the band's gain ends up at the limit of its range, held to what a gain can be. */
+export const rangeEnd = (band: Pick<BandSettings, 'gain' | 'range'>) =>
+  Math.min(GAIN_LIMIT, Math.max(-GAIN_LIMIT, band.gain + band.range));
 
 /** Cuts have a slope, and a rounded-square marker. */
 export const hasSlope = (type: FilterType) => type === 'lowCut' || type === 'highCut';

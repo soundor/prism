@@ -63,7 +63,7 @@ export const useSelection = (): readonly Band[] => useStore(selectionSource);
 
 /**
  * The selected bands, re-rendering only for what `useBandShapes` does: their
- * frequency, gain and Q may be out of date.
+ * frequency, gain, Q and dynamics settings may be out of date.
  */
 export const useSelectionShapes = (): readonly Band[] =>
   useSelector(selectionSource, itself, sameShapes);

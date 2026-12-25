@@ -9,26 +9,30 @@
 //!   channel changed) fades the band out, switches it, and fades it back in.
 //! - Solo plays the part of the spectrum the soloed band shapes; bypass and
 //!   solo crossfade too.
+//! - A dynamic band's gain moves with how loud its part of the input is.
 //! - Auto Gain, between the bands and the output gain, takes back what the
 //!   bands add to or take from the level. Solo is mixed in after it, so what
-//!   is soloed plays as it is.
+//!   is soloed plays as it is. It goes by the bands' own gains, not by what
+//!   dynamics make of them, and so holds still.
 //! - Delta plays what the bands change, and nothing else: their output less
 //!   their input, sample by sample. Auto Gain is left out of it. With a band
 //!   soloed it plays what that band alone changes, at its place in the chain.
 //!
 //! [`Engine`] runs the chain; `channel` routes a filter to its part of the
-//! signal, `band` plays one slot, `solo` the soloed one, `auto_gain`
+//! signal, `band` plays one slot, `dynamics` moves its gain, `solo` the soloed one, `auto_gain`
 //! works out the bands' effect on the level, and `smoothing` holds the fades
 //! and gains they move with.
 
 mod auto_gain;
 mod band;
 mod channel;
+mod dynamics;
 mod smoothing;
 mod solo;
 
 pub use auto_gain::{MAX_BOOST, MAX_CUT};
 pub use channel::Channel;
+pub use dynamics::{Dynamics, GAIN_LIMIT, LEVEL_FLOOR};
 
 use crate::{BANDS, BandParameters};
 use auto_gain::AutoGain;
@@ -128,7 +132,7 @@ impl Engine {
     /// Clears the filters' memory, as after a stop.
     pub fn reset(&mut self) {
         for band in &mut self.bands {
-            band.states = Default::default();
+            band.reset(self.sample_rate);
         }
         self.solo.states = Default::default();
     }
@@ -176,7 +180,7 @@ impl Engine {
             for (slot, band) in self.bands.iter_mut().enumerate() {
                 if !band.fade.is_out() {
                     let before = signal;
-                    signal = band.run(signal);
+                    signal = band.run(signal, input);
                     if soloed == Some(slot) {
                         band_difference = (signal.0 - before.0, signal.1 - before.1);
                     }
@@ -211,6 +215,19 @@ impl Engine {
                 right[i] = (dry.1 + active * (wet.1 - dry.1)) as f32;
             }
         }
+    }
+
+    /// What dynamics do now: how loud each band's part of the input is, in
+    /// dBFS, and how far that moves its gain, in dB. A band that is not
+    /// dynamic, off, or in a bypassed engine reads [`LEVEL_FLOOR`] and zero.
+    pub fn dynamics(&self) -> [(f64, f64); BANDS] {
+        self.bands.each_ref().map(|band| {
+            if self.active.target == 0.0 || band.fade.target == 0.0 {
+                (LEVEL_FLOOR, 0.0)
+            } else {
+                (band.detector.level(), band.detector.change())
+            }
+        })
     }
 
     fn control(&mut self) {

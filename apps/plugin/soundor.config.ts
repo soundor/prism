@@ -4,12 +4,20 @@ import { webRuntime } from '@soundor/web-runtime';
 
 import manifest from './package.json' with { type: 'json' };
 import {
+  ATTACK_MAX,
+  ATTACK_MIN,
   FREQUENCY_MAX,
   FREQUENCY_MIN,
   GAIN_LIMIT,
   IO_GAIN_LIMIT,
   Q_MAX,
   Q_MIN,
+  RATIO_MAX,
+  RATIO_MIN,
+  RELEASE_MAX,
+  RELEASE_MIN,
+  THRESHOLD_MAX,
+  THRESHOLD_MIN,
   bandParameterId,
   bandSlots,
   channels,
@@ -83,6 +91,45 @@ const q = {
   parse: 'default',
 } as const;
 
+const threshold = {
+  type: 'float32',
+  min: THRESHOLD_MIN,
+  max: THRESHOLD_MAX,
+  default: defaultBand.threshold,
+  unit: 'dBFS',
+  format: ((e) => e.concat(e.fixed(e.value, 1), ' dBFS')) satisfies Formatter<'float32'>,
+  // "-20 dBFS", "-20 dB", "-20"
+  parse: ((e) =>
+    e.parseFloat32(
+      e.removeSuffix(e.removeSuffix(e.lower(e.trim(e.text)), 'fs'), 'db'),
+    )) satisfies Parser<'float32'>,
+} as const;
+
+const ratio = {
+  type: 'float32',
+  min: RATIO_MIN,
+  max: RATIO_MAX,
+  default: defaultBand.ratio,
+  mapping: 'log',
+  // "3.0:1", read back with or without the ":1"
+  format: ((e) => e.concat(e.fixed(e.value, 1), ':1')) satisfies Formatter<'float32'>,
+  parse: ((e) => e.parseFloat32(e.removeSuffix(e.trim(e.text), ':1'))) satisfies Parser<'float32'>,
+} as const;
+
+const milliseconds = {
+  type: 'float32',
+  mapping: 'log',
+  unit: 'ms',
+  // 0.5 ms, 10.0 ms, 120 ms
+  format: ((e) =>
+    e.concat(
+      e.if(e.gte(e.value, 100), e.fixed(e.value, 0), e.fixed(e.value, 1)),
+      ' ms',
+    )) satisfies Formatter<'float32'>,
+  parse: ((e) =>
+    e.parseFloat32(e.removeSuffix(e.lower(e.trim(e.text)), 'ms'))) satisfies Parser<'float32'>,
+} as const;
+
 function bandParameters(slot: number) {
   const group = `band${slot}`;
   const label = (name: string) => `Band ${slot} ${name}`;
@@ -130,6 +177,39 @@ function bandParameters(slot: number) {
       label: label('channel'),
       options: channels,
       default: defaultBand.channel,
+      group,
+    },
+    [bandParameterId(slot, 'dynamic')]: {
+      type: 'boolean',
+      label: label('dynamics'),
+      default: defaultBand.dynamic,
+      group,
+    },
+    [bandParameterId(slot, 'range')]: {
+      type: 'float32',
+      label: label('range'),
+      min: -GAIN_LIMIT,
+      max: GAIN_LIMIT,
+      default: defaultBand.range,
+      ...decibels,
+      group,
+    },
+    [bandParameterId(slot, 'threshold')]: { ...threshold, label: label('threshold'), group },
+    [bandParameterId(slot, 'ratio')]: { ...ratio, label: label('ratio'), group },
+    [bandParameterId(slot, 'attack')]: {
+      ...milliseconds,
+      min: ATTACK_MIN,
+      max: ATTACK_MAX,
+      default: defaultBand.attack,
+      label: label('attack'),
+      group,
+    },
+    [bandParameterId(slot, 'release')]: {
+      ...milliseconds,
+      min: RELEASE_MIN,
+      max: RELEASE_MAX,
+      default: defaultBand.release,
+      label: label('release'),
       group,
     },
   } as const;
@@ -250,6 +330,10 @@ export default defineSoundorConfig({
       // The gain Auto Gain applies now, in dB: 0 while it is off, paused by a
       // solo or delta listening, or bypassed.
       compensation: { type: 'float32' },
+      // What the dynamic bands do now, for each of the 24 slots: how loud the
+      // part of the input it listens to is, in dBFS, from -60 up; then how far
+      // that moves its gain, in dB.
+      dynamics: { type: 'buffer<float32>', maxLength: 48 },
       // The spectrum as it is drawn, in dBFS at each of the graph's 320 grid
       // frequencies: before the EQ, after it, then the latter's held peaks.
       spectrum: { type: 'buffer<float32>', maxLength: 960 },

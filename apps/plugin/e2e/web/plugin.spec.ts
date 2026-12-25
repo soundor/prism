@@ -450,12 +450,41 @@ test('several bands show their shared values and "Mixed" for the rest', async ({
   await expect(page.getByText('2 selected', { exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Filter type' })).toContainText('Mixed');
   await expect(page.getByRole('slider', { name: 'Frequency offset', exact: true })).toBeVisible();
-  await expect(page.getByText('Not used by some', { exact: true })).toBeVisible();
+  // Gain and dynamics; no band here uses a slope.
+  await expect(page.getByText('Not used by some', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Solo band' })).toBeDisabled();
   await page.getByRole('button', { name: 'Delete 2 bands' }).click();
   await expect(marker(page, 'Band 2, Bell')).toBeHidden();
   await expect(marker(page, 'Band 4, Notch')).toBeHidden();
   await expect(page.getByText('3/24', { exact: true })).toBeVisible();
+});
+
+test('the range handle drags down and back up past the marker', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add band' }).click();
+  await page.getByLabel('Dynamics', { exact: true }).click();
+  const range = page.getByRole('slider', { name: 'Dynamic range', exact: true });
+  await expect(range).toHaveAttribute('aria-valuetext', '−6.0 dB');
+  const handle = page.getByRole('slider', { name: 'Band 1 range' });
+  const box = (await handle.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const line = marker(page, 'Band 1, Bell');
+  const at = (await line.boundingBox())!;
+  const middle = at.y + at.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // As far above the marker as it was below: 6 dB up.
+  await page.mouse.move(x, middle, { steps: 4 });
+  await expect(range).toHaveAttribute('aria-valuetext', '0.0 dB');
+  await page.mouse.move(x, 2 * middle - y, { steps: 4 });
+  await page.mouse.up();
+  await expect(range).toHaveAttribute('aria-valuetext', '+6.0 dB');
+  await header(page).getByRole('button', { name: 'Undo' }).click();
+  await expect(range).toHaveAttribute('aria-valuetext', '−6.0 dB');
+
+  await handle.dblclick();
+  await expect(line).toBeVisible();
+  await expect(range).toHaveAttribute('aria-valuetext', '−6.0 dB');
 });
 
 test('the band strip selects as a file manager does, and is one Tab stop', async ({ page }) => {

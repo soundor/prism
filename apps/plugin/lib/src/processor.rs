@@ -76,6 +76,15 @@ impl Processor for PluginProcessor {
             measured = analyzer.capture_post(left, right.as_deref(), ctx.transport.playing);
         }
         ctx.streams.output_levels.publish(&meter.levels());
+        if ctx.editors.open() {
+            let mut published = [0.0f32; 2 * BANDS];
+            let (levels, changes) = published.split_at_mut(BANDS);
+            for (slot, (level, change)) in engine.dynamics().into_iter().enumerate() {
+                levels[slot] = level as f32;
+                changes[slot] = change as f32;
+            }
+            ctx.streams.dynamics.publish(&published);
+        }
         ctx.streams
             .compensation
             .publish(engine.compensation() as f32);

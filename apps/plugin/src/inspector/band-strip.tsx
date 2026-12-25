@@ -6,7 +6,7 @@ import { Circle, Rect, Svg } from '@soundor/react/svg';
 import { memo, useMemo } from 'react';
 import { state } from 'soundor:state';
 
-import { filterTypeLabel, hasSlope, MAX_BANDS, type Band } from '../bands/catalog';
+import { filterTypeLabel, hasSlope, isDynamic, MAX_BANDS, type Band } from '../bands/catalog';
 import { addBand } from '../bands/edit';
 import { selectionSource, setSelection } from '../bands/selection';
 import { getBands, useBandShapes } from '../bands/use-bands';
@@ -122,6 +122,7 @@ const selectIds = (ids: readonly string[]) => setSelection(ids.map(Number));
 
 function chipLabel(band: Band, soloBand: number) {
   const parts = [`Band ${band.slot}`, filterTypeLabel(band.type)];
+  if (isDynamic(band)) parts.push('dynamic');
   if (!band.enabled) parts.push('bypassed');
   if (band.enabled && band.slot === soloBand) parts.push('solo');
   return parts.join(', ');
@@ -129,7 +130,8 @@ function chipLabel(band: Band, soloBand: number) {
 
 /**
  * The band's colour as a dot (square for cuts, hollow when bypassed) and its
- * number; a selected chip is outlined and bold.
+ * number; a bar under the dot of a dynamic band; a selected chip is outlined
+ * and bold.
  */
 const Chip = memo(function Chip({
   band,
@@ -165,7 +167,22 @@ const Chip = memo(function Chip({
         opacity: band.enabled ? 1 : 0.55,
       }}
     >
-      <BandDot band={band} />
+      <View>
+        <BandDot band={band} />
+        {isDynamic(band) && (
+          <View
+            style={{
+              position: 'absolute',
+              left: 1,
+              top: DOT + 2,
+              width: DOT - 2,
+              height: 2,
+              borderRadius: 1,
+              backgroundColor: bandColorOnChrome(theme, band.slot, theme.color.surfaceInset),
+            }}
+          />
+        )}
+      </View>
       <Text
         style={{
           fontFamily: theme.font.mono,

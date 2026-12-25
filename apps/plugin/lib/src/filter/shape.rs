@@ -1,6 +1,8 @@
 //! The settings a band's filter is designed from, as its parameters hold
 //! them.
 
+use super::design::NEUTRAL_Q;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FilterType {
     #[default]
@@ -29,6 +31,11 @@ impl FilterType {
 
     pub fn is_cut(self) -> bool {
         matches!(self, Self::LowCut | Self::HighCut)
+    }
+
+    /// Bells and shelves boost and cut; only they can be dynamic.
+    pub fn has_gain(self) -> bool {
+        matches!(self, Self::Bell | Self::LowShelf | Self::HighShelf)
     }
 }
 
@@ -78,6 +85,28 @@ pub struct Shape {
     pub q: f64,
     /// Only cuts use it.
     pub slope: Slope,
+}
+
+impl Shape {
+    /// The filter that passes the part of the spectrum this one shapes: what
+    /// solo plays, and what a dynamic band listens to.
+    pub fn region(&self) -> Self {
+        let (filter_type, q) = match self.filter_type {
+            FilterType::Bell | FilterType::Notch | FilterType::BandPass => {
+                (FilterType::BandPass, self.q)
+            }
+            // What a low shelf lifts or a low cut removes is under its frequency.
+            FilterType::LowShelf | FilterType::LowCut => (FilterType::HighCut, NEUTRAL_Q),
+            FilterType::HighShelf | FilterType::HighCut => (FilterType::LowCut, NEUTRAL_Q),
+        };
+        Self {
+            filter_type,
+            frequency: self.frequency,
+            gain: 0.0,
+            q,
+            slope: Slope::Db12,
+        }
+    }
 }
 
 impl Default for Shape {

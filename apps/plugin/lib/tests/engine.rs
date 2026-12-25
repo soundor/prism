@@ -1,6 +1,6 @@
 //! The engine: routing, solo, gains, bypass, and changes that must not click.
 
-use prism::engine::{Channel, Engine, Settings};
+use prism::engine::{Channel, Dynamics, Engine, Settings};
 use prism::filter::{Design, FilterType, NEUTRAL_Q, Shape, Slope, State};
 use prism::{BANDS, BandParameters};
 
@@ -313,6 +313,16 @@ fn change(before: Block, after: Block) -> f64 {
 #[test]
 fn changes_do_not_click() {
     let base = bell(150.0, 12.0);
+    let dynamic = |range| BandParameters {
+        dynamics: Dynamics {
+            enabled: true,
+            range,
+            threshold: -40.0,
+            ratio: 20.0,
+            ..Dynamics::default()
+        },
+        ..base
+    };
     let delta = Block {
         delta_listening: true,
         ..with(&[(0, base)])
@@ -322,7 +332,17 @@ fn changes_do_not_click() {
         solo_band,
         ..with(&[(0, base), (1, bell(300.0, -12.0))])
     };
-    let cases: [(&str, Block, Block); 19] = [
+    let cases: [(&str, Block, Block); 21] = [
+        (
+            "dynamics on",
+            with(&[(0, base)]),
+            with(&[(0, dynamic(-24.0))]),
+        ),
+        (
+            "dynamics off",
+            with(&[(0, dynamic(-24.0))]),
+            with(&[(0, base)]),
+        ),
         ("gain", with(&[(0, base)]), with(&[(0, bell(150.0, -12.0))])),
         (
             "frequency",

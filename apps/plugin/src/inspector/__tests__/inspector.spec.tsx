@@ -79,13 +79,14 @@ test('says which settings the type does not use', async () => {
   addBand(2, { type: 'lowCut', slope: 'db6' });
 
   await user.click(await screen.findByRole('option', { name: /^Band 1,/ }));
-  await screen.findByText('Not used by notch');
-  expect(screen.getByText('Cut filters only')).toBeDefined();
+  // Gain, slope and dynamics.
+  expect(await screen.findAllByText('Not used by notch')).toHaveLength(3);
   expect(screen.getByLabelText('Q')).toHaveValueText('0.707');
 
   await user.click(chip(2));
   await screen.findByText('Not used at 6 dB/oct');
-  expect(screen.getByText('Not used by low cut')).toBeDefined();
+  // Gain and dynamics.
+  expect(screen.getAllByText('Not used by low cut')).toHaveLength(2);
   expect(screen.getByRole('radiogroup', { name: 'Slope' })).toBeDefined();
 });
 

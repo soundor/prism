@@ -40,6 +40,7 @@ fn band(filter_type: FilterType, frequency: f64, gain: f64, channel: Channel) ->
             slope: Slope::Db24,
         },
         channel,
+        ..BandParameters::default()
     }
 }
 
