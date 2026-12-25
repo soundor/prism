@@ -1,7 +1,7 @@
-import { Button, Divider, SegmentedControl, Toggle } from '@soundor/components';
+import { Button, Divider, SegmentedControl, Toggle, Tooltip } from '@soundor/components';
 import { useTheme, type ThemeName } from '@soundor/components/theme';
 import { Copy, Library, Moon, Redo2, Sun, Undo2 } from '@soundor/icons/lucide';
-import { Image, useHistory, useStateValue, View } from '@soundor/react';
+import { Image, useHistory, useParameter, useStateValue, View } from '@soundor/react';
 import { parameters } from 'soundor:parameters';
 import { state, type CompareSide } from 'soundor:state';
 
@@ -87,7 +87,10 @@ export function Header() {
         </Button>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.spaceMd }}>
           <ThemeSwitch />
-          <BypassToggle />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.spaceSm }}>
+            <DeltaToggle />
+            <BypassToggle />
+          </View>
         </View>
       </View>
     </View>
@@ -151,6 +154,30 @@ function ThemeSwitch() {
       value={useThemeName()}
       onChange={setTheme}
     />
+  );
+}
+
+/** Lit while on, also during a bypass, as solo is; the tooltip then says it is paused. */
+function DeltaToggle() {
+  const theme = useTheme();
+  const on = useStateValue(state.deltaListening);
+  const paused = useParameter(parameters.bypass) && on;
+  const tip = paused
+    ? 'Delta Listening is paused while Prism is bypassed.'
+    : 'Hear what the EQ changes.';
+  return (
+    <Tooltip content={tip}>
+      <Toggle
+        label="Delta"
+        accessibilityLabel="Delta Listening"
+        accessibilityHint={tip}
+        size="sm"
+        color={theme.color.displayWarning}
+        value={on}
+        onChange={(next) => state.deltaListening.set(next)}
+        style={{ alignSelf: 'center' }}
+      />
+    </Tooltip>
   );
 }
 

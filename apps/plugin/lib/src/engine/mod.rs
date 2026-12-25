@@ -12,6 +12,9 @@
 //! - Auto Gain, between the bands and the output gain, takes back what the
 //!   bands add to or take from the level. Solo is mixed in after it, so what
 //!   is soloed plays as it is.
+//! - Delta plays what the bands change, and nothing else: their output less
+//!   their input, sample by sample. Auto Gain is left out of it. With a band
+//!   soloed it plays what that band alone changes, at its place in the chain.
 //!
 //! [`Engine`] runs the chain; `channel` routes a filter to its part of the
 //! signal, `band` plays one slot, `solo` the soloed one, `auto_gain`
@@ -38,13 +41,16 @@ use solo::{Solo, soloed};
 pub const CONTROL_FRAMES: usize = 16;
 /// How fast frequency, gain and Q glide: the time constant, in seconds.
 const GLIDE_SECONDS: f64 = 0.015;
-/// How long a band, solo or bypass takes to fade in or out, in seconds.
+/// How long a band, solo, delta or bypass takes to fade in or out, in seconds.
 const FADE_SECONDS: f64 = 0.01;
 
 /// What the engine is asked to do for a block.
 pub struct Settings<'a> {
     /// One-based band slot to audition, or zero for none.
     pub solo_band: u8,
+    /// Whether to play the difference the bands make instead of their output.
+    /// With a band soloed, the difference that band makes.
+    pub delta_listening: bool,
     pub bands: &'a [BandParameters; BANDS],
     pub bypass: bool,
     /// Whether to make up for what the bands do to the level.
@@ -59,6 +65,8 @@ pub struct Engine {
     sample_rate: f64,
     bands: [Band; BANDS],
     solo: Solo,
+    /// 1 while the difference the bands make plays, 0 while their output does.
+    delta: Fade,
     input_gain: Gain,
     auto_gain: AutoGain,
     /// The gain Auto Gain plays at.
@@ -80,6 +88,7 @@ impl Engine {
             sample_rate,
             bands: Default::default(),
             solo: Solo::default(),
+            delta: Fade::at(0.0, sample_rate),
             input_gain: Gain::at(settings.input_gain, sample_rate),
             auto_gain: AutoGain::new(sample_rate, settings.auto_gain, settings.bands, mono),
             compensation: Gain::at(0.0, sample_rate),
@@ -92,7 +101,7 @@ impl Engine {
         engine
     }
 
-    /// Puts every band, the solo and Auto Gain at `settings` at once, as
+    /// Puts every band, the solo, delta and Auto Gain at `settings` at once, as
     /// after a bypass, rather than gliding there from settings long gone.
     fn settle(&mut self, settings: &Settings) {
         let sample_rate = self.sample_rate;
@@ -104,9 +113,16 @@ impl Engine {
             &self.bands,
             sample_rate,
         );
+        self.set_delta(settings);
+        self.delta.level = self.delta.target;
         self.compensation.set_linear(self.auto_gain.target());
         self.compensation.settle();
         self.countdown = 0;
+    }
+
+    /// Heads for delta or away from it.
+    fn set_delta(&mut self, settings: &Settings) {
+        self.delta.target = if settings.delta_listening { 1.0 } else { 0.0 };
     }
 
     /// Clears the filters' memory, as after a stop.
@@ -136,6 +152,7 @@ impl Engine {
             band.target = *target;
         }
         self.solo.target = soloed(settings.solo_band, settings.bands);
+        self.set_delta(settings);
         self.input_gain.set(settings.input_gain);
         self.output_gain.set(settings.output_gain);
 
@@ -154,15 +171,36 @@ impl Engine {
             let gain = self.input_gain.next();
             let input = (dry.0 * gain, dry.1 * gain);
             let mut signal = input;
-            for band in &mut self.bands {
+            let soloed = self.solo.band();
+            let mut band_difference = (0.0, 0.0);
+            for (slot, band) in self.bands.iter_mut().enumerate() {
                 if !band.fade.is_out() {
+                    let before = signal;
                     signal = band.run(signal);
+                    if soloed == Some(slot) {
+                        band_difference = (signal.0 - before.0, signal.1 - before.1);
+                    }
                 }
             }
+            // The bands add no latency, so `input` lines up with their output.
+            // Bands that did would need it delayed as much here, and `dry`.
+            let difference = (signal.0 - input.0, signal.1 - input.1);
+            // How far a solo has faded in, for delta to follow it.
+            let solo = self.solo.fade.level;
             let gain = self.compensation.next();
             signal = (signal.0 * gain, signal.1 * gain);
             if !self.solo.fade.is_out() {
                 signal = self.solo.run(signal, input);
+            }
+            if !self.delta.is_out() {
+                let level = self.delta.level;
+                self.delta.advance();
+                let heard = (
+                    difference.0 + solo * (band_difference.0 - difference.0),
+                    difference.1 + solo * (band_difference.1 - difference.1),
+                );
+                signal.0 += level * (heard.0 - signal.0);
+                signal.1 += level * (heard.1 - signal.1);
             }
             let gain = self.output_gain.next();
             let wet = (signal.0 * gain, signal.1 * gain);
@@ -185,9 +223,9 @@ impl Engine {
     }
 
     /// The gain Auto Gain applies now, in dB: none while it is off, the
-    /// engine is bypassed or a band is soloed.
+    /// engine is bypassed, a band is soloed or delta plays.
     pub fn compensation(&self) -> f64 {
-        if self.active.target == 0.0 || self.solo.target.is_some() {
+        if self.active.target == 0.0 || self.solo.target.is_some() || self.delta.target == 1.0 {
             0.0
         } else {
             self.compensation.decibels()

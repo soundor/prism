@@ -100,6 +100,7 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
   const soloBand = useStateValue(state.soloBand);
   const soloed = bands.find((band) => band.slot === soloBand && band.enabled);
   const soloSlot = soloed?.slot;
+  const delta = useStateValue(state.deltaListening);
   const limit = rangeDecibels[range];
   const analyzerAxis = analyzerMode !== 'off' || spectrogram;
   const showPre = analyzerAxis && !spectrogram && (bypassed || analyzerMode !== 'post');
@@ -266,13 +267,19 @@ export function Graph({ analyzer }: { analyzer: Analyzer }) {
       {bypassed ? (
         <GraphStatus label="Bypassed" color={theme.color.displayWarning} />
       ) : soloed ? (
-        <GraphStatus label={`Solo · Band ${soloed.slot}`} color={bandColor(theme, soloed.slot)} />
+        <GraphStatus
+          label={`${delta ? 'Delta' : 'Solo'} · Band ${soloed.slot}`}
+          color={bandColor(theme, soloed.slot)}
+        />
+      ) : delta ? (
+        <GraphStatus label="Delta listening" color={theme.color.displayWarning} />
       ) : null}
       <Legend
         curve={bands.length > 0 ? (phase ? 'phase' : 'magnitude') : null}
         pre={showPre}
         post={showPost}
         peak={showPost && peakHold}
+        delta={delta}
       />
       <UnitLabels analyzer={analyzerAxis} phase={phase} />
     </View>
@@ -446,11 +453,14 @@ const Legend = memo(function Legend({
   pre,
   post,
   peak,
+  delta,
 }: {
   curve: 'magnitude' | 'phase' | null;
   pre: boolean;
   post: boolean;
   peak: boolean;
+  /** The output is the delta signal, so that is what the post traces show. */
+  delta: boolean;
 }) {
   const theme = useTheme();
   if (!curve && !pre && !post) return null;
@@ -476,8 +486,14 @@ const Legend = memo(function Legend({
         </>
       )}
       {pre && <TraceKey label="Pre EQ" {...PRE_TRACE} />}
-      {post && <TraceKey label="Post EQ" {...POST_TRACE} filled />}
-      {peak && <TraceKey label="Post peak" color={POST_TRACE.color} dash={PEAK_DASH} />}
+      {post && <TraceKey label={delta ? 'Delta' : 'Post EQ'} {...POST_TRACE} filled />}
+      {peak && (
+        <TraceKey
+          label={delta ? 'Delta peak' : 'Post peak'}
+          color={POST_TRACE.color}
+          dash={PEAK_DASH}
+        />
+      )}
     </View>
   );
 });

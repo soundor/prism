@@ -121,3 +121,11 @@ test('a saved state brings Auto Gain back, and the gain it applies', async () =>
   await process(vst3, input);
   expect(gain(input, (await process(vst3, input))[0]!)).toBeCloseTo(before, 3);
 });
+
+test('hosts are offered no delta parameter, and no latency', async () => {
+  const vst3 = await launch();
+  const titles = (await vst3.getParameters()).map(({ title }) => title);
+  expect(titles).toContain('Bypass');
+  expect(titles.filter((title) => /delta/i.test(title))).toEqual([]);
+  expect((await vst3.getLatency()).latencySamples).toBe(0);
+});

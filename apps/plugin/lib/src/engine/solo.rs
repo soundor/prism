@@ -61,6 +61,12 @@ impl Solo {
         solo
     }
 
+    /// The slot playing or fading. It changes only while solo is silent.
+    #[inline]
+    pub(super) fn band(&self) -> Option<usize> {
+        self.band
+    }
+
     /// The control step: keeps the filter's memory sound, fades toward the
     /// soloed slot, and follows its band as it glides.
     pub(super) fn control(&mut self, bands: &[Band; BANDS], sample_rate: f64) {

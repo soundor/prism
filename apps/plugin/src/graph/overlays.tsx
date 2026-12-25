@@ -133,7 +133,7 @@ export function BandTooltip({
   );
 }
 
-/** The graph stays editable while bypassed or soloed. */
+/** The graph stays editable while bypassed, soloed or playing delta. */
 export const GraphStatus = memo(function GraphStatus({
   label,
   color,

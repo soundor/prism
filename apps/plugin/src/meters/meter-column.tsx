@@ -8,12 +8,14 @@ import {
   type ToggleProps,
 } from '@soundor/components';
 import { darkTheme, textStyle, ThemeProvider, useTheme } from '@soundor/components/theme';
-import { Text, View, useNativeStream, useParameter } from '@soundor/react';
+import { Text, View, useNativeStream, useParameter, useStateValue } from '@soundor/react';
 import { streams } from 'soundor:native';
 import { parameters } from 'soundor:parameters';
+import { state } from 'soundor:state';
 
 import { GRAPH_HEIGHT, METER_WIDTH } from '../app/layout';
 import { useThemeName } from '../app/theme';
+import { useBandShapes } from '../bands/use-bands';
 import { useSelector, type Source } from '../utils/store';
 
 export function MeterColumn() {
@@ -71,15 +73,31 @@ const AUTO_GAIN_STYLES: ToggleProps['styles'] = {
   root: { width: METER_WIDTH - 2, paddingHorizontal: 0 },
 };
 
+/** Why the processor leaves Auto Gain out of what is heard, or null while it applies. */
+function useAutoGainPause(): string | null {
+  const bypassed = useParameter(parameters.bypass);
+  const delta = useStateValue(state.deltaListening);
+  const solo = useStateValue(state.soloBand);
+  const soloed = useBandShapes().some((band) => band.slot === solo && band.enabled);
+  if (bypassed) return 'while Prism is bypassed';
+  if (delta) return 'while Delta is on';
+  return soloed ? 'while a band is soloed' : null;
+}
+
 /** Auto Gain's switch, and the gain it applies: a reading, not a setting. */
 function AutoGain() {
   const theme = useTheme();
   const on = useParameter(parameters.autoGain);
   // Renders when the text changes, not with every block.
   const applied = useSelector(compensation, formatCompensation);
+  const pause = useAutoGainPause();
+  const paused = on && pause !== null;
+  const tip = paused
+    ? `Auto Gain is paused ${pause}.`
+    : 'Compensates for overall gain changes caused by EQ.';
   return (
     <View style={{ alignItems: 'center', gap: 3 }}>
-      <Tooltip content="Compensates for overall gain changes caused by EQ.">
+      <Tooltip content={tip}>
         <Toggle
           parameter={parameters.autoGain}
           label="Auto"
@@ -88,12 +106,18 @@ function AutoGain() {
           styles={AUTO_GAIN_STYLES}
         />
       </Tooltip>
-      <Text
-        accessibilityLabel={`Auto Gain compensation: ${on ? applied : 'off'}`}
-        style={textStyle(theme, 'technical', on ? theme.color.text : theme.color.textMuted)}
-      >
-        {on ? applied : '— dB'}
-      </Text>
+      <Tooltip content={tip} side="left">
+        <Text
+          accessibilityLabel={`Auto Gain compensation: ${paused ? `paused ${pause}` : on ? applied : 'off'}`}
+          style={textStyle(
+            theme,
+            'technical',
+            on && !paused ? theme.color.text : theme.color.textMuted,
+          )}
+        >
+          {paused ? 'Paused' : on ? applied : '— dB'}
+        </Text>
+      </Tooltip>
     </View>
   );
 }
