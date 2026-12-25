@@ -151,12 +151,18 @@ test('audition changes the measured audio while the committed EQ stays in the ed
   await header(page).getByRole('button', { name: 'Open preset browser' }).click();
   const browser = page.getByRole('dialog', { name: 'Presets' });
   await browser.getByRole('option', { name: 'Rumble Cleanup' }).click();
-  await browser.getByRole('switch', { name: 'Audition' }).click();
   await expect(browser.getByText('Auditioning Rumble Cleanup')).toBeVisible();
   await expectLevel(page, TONE_DBFS);
   await expect(page.getByText('1/24', { exact: true })).toBeAttached();
   await browser.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expectLevel(page, TONE_DBFS + 6);
+
+  await header(page).getByRole('button', { name: 'Global bypass' }).click();
+  await header(page).getByRole('button', { name: 'Open preset browser' }).click();
+  await browser.getByRole('option', { name: 'Rumble Cleanup' }).click();
+  await expect(browser.getByText('Global bypass is on. Audition isn’t audible.')).toBeVisible();
+  await expect(browser.getByText('Auditioning Rumble Cleanup')).toBeHidden();
+  await expectLevel(page, TONE_DBFS);
 });
 
 test('the browser migrates an interrupted legacy audition before playing the project', async ({

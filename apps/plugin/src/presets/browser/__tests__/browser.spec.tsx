@@ -29,7 +29,10 @@ async function open() {
 
 test('selecting shows a preset, Enter loads it and closes the browser', async () => {
   const user = await open();
-  expect(screen.getByText('no bands', { exact: false })).toBeTruthy();
+  expect(screen.getByText('Select a preset to see its EQ curve')).toBeTruthy();
+  expect(within(list()).queryAllByRole('option', { selected: true })).toHaveLength(0);
+  expect(screen.getByText('Select a preset to hear it')).toBeTruthy();
+  expect(presets.audition.get()).toBeNull();
   await user.keyboard('{ArrowDown}');
   expect(screen.getByRole('image', { name: 'EQ curve of Vocal Presence' })).toBeTruthy();
   expect(screen.getByText('Factory preset · read-only · 5 bands')).toBeTruthy();
@@ -38,6 +41,12 @@ test('selecting shows a preset, Enter loads it and closes the browser', async ()
   await user.keyboard('{Enter}');
   expect(presets.getSnapshot().selected).toEqual({ source: 'factory', id: 'vocal-presence' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(button('Open preset browser'));
+  expect(screen.getByText('Select a preset to see its EQ curve')).toBeTruthy();
+  expect(within(list()).queryAllByRole('option', { selected: true })).toHaveLength(0);
+  expect(screen.getByText('Select a preset to hear it')).toBeTruthy();
+  expect(presets.audition.get()).toBeNull();
+  expect(presets.getSnapshot().selected).toEqual({ source: 'factory', id: 'vocal-presence' });
 });
 
 test('search narrows the list and says where else there are matches', async () => {
@@ -56,6 +65,31 @@ test('search narrows the list and says where else there are matches', async () =
   expect(within(list()).getAllByRole('option')).toHaveLength(5);
 });
 
+test('library tabs only highlight presets the user selected', async () => {
+  await presets.save({ name: 'Mine' });
+  const user = await open();
+  await user.click(preset('User', 'Library'));
+  expect(within(list('User')).queryAllByRole('option', { selected: true })).toHaveLength(0);
+  expect(presets.audition.get()).toBeNull();
+
+  await user.click(preset('Factory', 'Library'));
+  await user.click(preset('Vocal Presence', 'Factory'));
+  expect(presets.audition.get()?.ref?.id).toBe('vocal-presence');
+  await user.click(preset('All presets', 'Library'));
+  expect(
+    within(list()).getByRole('option', { name: 'Vocal Presence', selected: true }),
+  ).toBeTruthy();
+
+  await user.click(preset('User', 'Library'));
+  expect(within(list('User')).queryAllByRole('option', { selected: true })).toHaveLength(0);
+  expect(presets.audition.get()).toBeNull();
+  await user.click(preset('Factory', 'Library'));
+  expect(
+    within(list('Factory')).getByRole('option', { name: 'Vocal Presence', selected: true }),
+  ).toBeTruthy();
+  expect(presets.audition.get()?.ref?.id).toBe('vocal-presence');
+});
+
 test('a starred preset is listed under Favorites and in the preset menu, and is stored', async () => {
   const user = await open();
   await user.keyboard('{ArrowDown}f');
@@ -64,7 +98,7 @@ test('a starred preset is listed under Favorites and in the preset menu, and is 
   await waitFor(async () =>
     expect(await storage.get('favoritePresets')).toEqual(['factory:vocal-presence']),
   );
-  await user.click(button('Close'));
+  await user.click(button('Cancel'));
   await user.click(button(/^Preset:/));
   expect(screen.getAllByRole('menuitem', { name: 'Vocal Presence' })).toHaveLength(2);
 });
@@ -94,6 +128,7 @@ test("a rename cannot take another preset's name", async () => {
   await presets.save({ name: 'One' });
   await presets.save({ name: 'Two' });
   const user = await open();
+  await user.click(preset('Two'));
   await user.keyboard('{F2}');
   await user.keyboard('one');
   expect(screen.getByText(/already has this name/)).toBeTruthy();
@@ -113,8 +148,13 @@ test('audition follows browser selection without editing the sound, solo, or his
   const user = await open();
   const original = presets.getSnapshot();
   const undoable = history.canUndo();
-  await user.click(screen.getByRole('switch', { name: 'Audition' }));
+  expect(screen.getByText('Select a preset to hear it')).toBeTruthy();
   expect(presets.audition.get()).toBeNull();
+  const toggle = screen.getByRole('switch', { name: 'Audition' });
+  await user.click(toggle);
+  await user.click(preset('Vocal Presence'));
+  expect(presets.audition.get()).toBeNull();
+  await user.click(toggle);
   await user.click(preset('Vocal Presence'));
   expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
   expect(presets.audition.get()?.value.parameters.band5Active).toBe(true);
@@ -138,7 +178,6 @@ test('audition follows browser selection without editing the sound, solo, or his
 test('loading what is auditioned undoes to the settings from before', async () => {
   parameters.inputGain.set(3);
   const user = await open();
-  await user.click(screen.getByRole('switch', { name: 'Audition' }));
   await user.click(preset('Vocal Presence'));
   await user.click(button('Load'));
   expect(presets.getSnapshot()).toMatchObject({
@@ -155,7 +194,6 @@ test('loading what is auditioned undoes to the settings from before', async () =
 test('saving during an audition saves the settings from before it', async () => {
   parameters.inputGain.set(3);
   const user = await open();
-  await user.click(screen.getByRole('switch', { name: 'Audition' }));
   await user.click(preset('Vocal Presence'));
   await user.click(button('Save current as…'));
   expect(presets.audition.get()?.ref?.id).toBe('vocal-presence');
@@ -168,10 +206,23 @@ test('saving during an audition saves the settings from before it', async () => 
   });
 });
 
+test('global bypass takes precedence over the audition status', async () => {
+  parameters.bypass.set(true);
+  const user = await open();
+  const bypass = 'Global bypass is on. Audition isn’t audible.';
+  expect(screen.getByText(bypass)).toBeTruthy();
+  await user.click(preset('Vocal Presence'));
+  expect(screen.getByText(bypass)).toBeTruthy();
+  expect(screen.queryByText('Auditioning Vocal Presence')).toBeNull();
+
+  await act(() => parameters.bypass.set(false));
+  expect(screen.queryByText(bypass)).toBeNull();
+  expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
+});
+
 test('the browser reflects a preview ended by the runtime', async () => {
   const user = await open();
   await user.click(preset('Vocal Presence'));
-  await user.click(screen.getByRole('switch', { name: 'Audition' }));
   expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
   await act(() => parameters.inputGain.set(3));
   expect(presets.audition.get()).toBeNull();

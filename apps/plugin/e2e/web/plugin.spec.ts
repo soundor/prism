@@ -253,11 +253,11 @@ test('the preset browser searches, stars, auditions and loads presets', async ({
   await open();
   await browser.getByRole('textbox', { name: 'Search presets' }).click();
   await page.keyboard.type('voc');
-  await page.keyboard.press('ArrowDown');
+  await expect(browser.getByText('Select a preset to hear it')).toBeVisible();
+  await browser.getByRole('option', { name: 'Vocal Presence', exact: true }).click();
   await page.keyboard.press('f');
   await expect(browser.getByRole('button', { name: 'Favorite', exact: true })).toBeVisible();
 
-  await browser.getByRole('switch', { name: 'Audition' }).click();
   await expect(browser.getByText('Auditioning Vocal Presence')).toBeVisible();
   await expect(page.getByText('0/24', { exact: true })).toBeAttached();
   await browser.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -267,6 +267,10 @@ test('the preset browser searches, stars, auditions and loads presets', async ({
   await page.reload();
   await open();
   await browser.getByRole('option', { name: 'Favorites', exact: true }).click();
+  await expect(browser.getByText('Select a preset to hear it')).toBeVisible();
+  await expect(
+    browser.getByRole('option', { name: 'Vocal Presence', exact: true }),
+  ).toHaveAttribute('aria-selected', 'false');
   await browser.getByRole('option', { name: 'Vocal Presence', exact: true }).dblclick();
   await expect(browser).toBeHidden();
   await expect(header(page).getByRole('button', { name: /^Preset:/ })).toHaveAccessibleName(

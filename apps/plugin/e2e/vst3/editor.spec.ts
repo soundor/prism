@@ -99,12 +99,19 @@ test('audition changes only playback, ends on editor close, and is absent from s
   await plugin.getByRole('radio', { name: 'A', exact: true }).click();
   const original = await plugin.host.getState();
   await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
-  await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
   await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
   await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
   expect(await gainAt(plugin, 20)).toBeLessThan(-40);
   expect((await plugin.parameter('Band 1 type').get()).display).toBe('Bell');
   expect((await plugin.parameter('Band 1 gain').get()).plain).toBeCloseTo(6, 3);
+
+  const bypass = plugin.parameter('Bypass');
+  await bypass.set({ plain: 1 });
+  await expect(plugin.getByText('Global bypass is on. Audition isn’t audible.')).toBeVisible();
+  expect(await gainAt(plugin, 20)).toBeCloseTo(0, 1);
+  await bypass.set({ plain: 0 });
+  await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 20)).toBeLessThan(-40);
 
   const saved = await plugin.host.getState();
   expect(saved.component).toEqual(original.component);
@@ -124,7 +131,9 @@ test('audition changes only playback, ends on editor close, and is absent from s
   await plugin.openEditor();
   await expect(plugin.getByText('1/24', { exact: true })).toBeVisible();
   await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
-  await expect(plugin.getByRole('switch', { name: 'Audition', exact: true })).not.toBeChecked();
+  await expect(plugin.getByRole('switch', { name: 'Audition', exact: true })).toBeChecked();
+  await expect(plugin.getByText('Select a preset to hear it', { exact: true })).toBeVisible();
+  expect(await gainAt(plugin, 1000)).toBeCloseTo(6, 1);
 });
 
 test('audition pauses solo and lets host automation through when it ends', async () => {
@@ -139,7 +148,6 @@ test('audition pauses solo and lets host automation through when it ends', async
   const start = async () => {
     await openBrowser.click();
     await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
-    await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
     await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
   };
   await start();
@@ -164,7 +172,6 @@ test('offline rendering uses the committed sound during an audition', async () =
   await plugin.parameter('Output gain').set({ plain: -6 });
   await plugin.getByRole('button', { name: 'Open preset browser', exact: true }).click();
   await plugin.getByRole('option', { name: 'Rumble Cleanup', exact: true }).click();
-  await plugin.getByRole('switch', { name: 'Audition', exact: true }).click();
   await expect(plugin.getByText('Auditioning Rumble Cleanup', { exact: true })).toBeVisible();
   expect(await gainAt(plugin, 20)).toBeCloseTo(-6, 1);
 });
