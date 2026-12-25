@@ -9,9 +9,10 @@ import {
 } from '@soundor/components';
 import { textStyle, useTheme } from '@soundor/components/theme';
 import { List, Search, Star, User } from '@soundor/icons/lucide';
-import { Text, View, useAudition } from '@soundor/react';
+import { Text, View, useAudition, useParameter } from '@soundor/react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { environment } from 'soundor:host';
+import { parameters } from 'soundor:parameters';
 import { presets, type Preset, type PresetRef } from 'soundor:presets';
 
 import { FailureDialog, type Failure } from '../failure-dialog';
@@ -67,12 +68,13 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
 
   const [library, setLibrary] = useState<LibraryId>('all');
   const [query, setQuery] = useState('');
-  const [selectedKey, setSelectedKey] = useState(() => current.ref && presetKey(current.ref));
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const playing = useAudition(presets);
+  const bypassed = useParameter(parameters.bypass);
   // The switch can wait for a selection when there is nothing to preview yet.
-  const [previewOnSelect, setPreviewOnSelect] = useState(false);
+  const [previewOnSelect, setPreviewOnSelect] = useState(true);
 
   const visible = useMemo(
     () => filterPresets(all, library, query, favorites),
@@ -118,22 +120,14 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
     if (wanted.current !== null && listRef.current?.focus(wanted.current)) wanted.current = null;
   });
 
-  /** Selects what stays in view, else the loaded preset, else the first. */
+  /** Filters the list while keeping the user's selection when it is visible. */
   const show = (nextLibrary: LibraryId, nextQuery: string) => {
     const next = filterPresets(all, nextLibrary, nextQuery, favorites);
-    const keys = next.map((preset) => presetKey(preset.ref));
-    const loaded = current.ref && presetKey(current.ref);
+    const chosen = next.find((preset) => presetKey(preset.ref) === selectedKey);
     setLibrary(nextLibrary);
     setQuery(nextQuery);
-    if (selectedKey !== null && keys.includes(selectedKey)) return;
-    // Typing a search should not play whatever comes first.
-    const key =
-      (previewOnSelect || playing) && nextQuery !== query
-        ? null
-        : loaded !== null && keys.includes(loaded)
-          ? loaded
-          : (keys[0] ?? null);
-    select(key, next.find((preset) => presetKey(preset.ref) === key) ?? null);
+    if (!chosen && selected && presets.audition.get()) preview(null);
+    if (chosen && !selected && nextLibrary !== library && previewOnSelect) preview(chosen);
   };
   const reveal = (ref: PresetRef) => {
     if (library === 'factory' || library === 'favorites') setLibrary('user');
@@ -301,15 +295,21 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
           numberOfLines={1}
           ellipsizeMode="tail"
           style={[
-            textStyle(theme, 'caption', playing ? theme.color.positive : undefined),
+            textStyle(
+              theme,
+              'caption',
+              bypassed ? theme.color.warning : playing ? theme.color.positive : undefined,
+            ),
             { flex: 1, minWidth: 0 },
           ]}
         >
-          {playing
-            ? `Auditioning ${playing.name ?? 'preset'}`
-            : previewOnSelect
-              ? 'Select a preset to hear it'
-              : 'Hear each preset as you select it'}
+          {bypassed
+            ? 'Global bypass is on. Audition isn’t audible.'
+            : playing
+              ? `Auditioning ${playing.name ?? 'preset'}`
+              : previewOnSelect
+                ? 'Select a preset to hear it'
+                : 'Hear each preset as you select it'}
         </Text>
         <Button onPress={close}>{playing ? 'Cancel' : 'Close'}</Button>
         <Button

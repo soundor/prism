@@ -48,6 +48,7 @@ test('the save menu exports the loaded preset as it was saved', async () => {
 
 test('a preset’s menu exports it, and says when that fails', async () => {
   const user = await openBrowser();
+  await user.click(screen.getByRole('option', { name: 'Init' }));
   testHost.answerSaveFile(new Error('The disk is full'));
   await user.click(button('More actions'));
   await user.click(item(/^(Export…|Download preset file)$/));
@@ -107,6 +108,7 @@ test('refuses files of another type, and cancelling changes nothing', async () =
 
 test('a preset’s menu stars it', async () => {
   const user = await openBrowser();
+  await user.click(screen.getByRole('option', { name: 'Init' }));
   await user.click(button('More actions'));
   expect(screen.getByText('FACTORY PRESET')).toBeTruthy();
   await user.click(item(/^Add to favorites$/));
