@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "parameters": { "bypass": true, "band1Active": true, "band1Gain": -6, "band1Solo": true },
+  "state": {
+    "compareSide": "b",
+    "showKeyboard": true,
+    "compareOther": {
+      "bands": [
+        {
+          "active": true,
+          "enabled": false,
+          "type": "lowCut",
+          "frequency": 120,
+          "gain": 4,
+          "q": 1.25,
+          "slope": "db12",
+          "channel": "mid",
+          "solo": true
+        }
+      ],
+      "inputGain": -3,
+      "outputGain": 2
+    }
+  }
+}

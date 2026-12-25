@@ -5,6 +5,7 @@ mod controller;
 pub mod engine;
 pub mod filter;
 mod meter;
+mod migrate;
 mod parameters;
 mod processor;
 
@@ -12,4 +13,4 @@ pub use controller::PluginController;
 pub use parameters::{BANDS, BandParameters, band_parameters};
 pub use processor::PluginProcessor;
 
-soundor::export!(PluginProcessor, PluginController);
+soundor::export!(PluginProcessor, PluginController, migrate::migrate);

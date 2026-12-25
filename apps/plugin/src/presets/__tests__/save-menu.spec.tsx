@@ -90,5 +90,5 @@ test('a preset holds the side it was saved from, not A/B; reverting keeps the ot
   revertPreset();
   expect(parameters.inputGain.get()).toBe(2);
   expect(state.compareSide.get()).toBe('b');
-  expect(state.compareOther.get()?.inputGain).toBe(5);
+  expect(state.compareOther.get()?.parameters.inputGain).toBe(5);
 });

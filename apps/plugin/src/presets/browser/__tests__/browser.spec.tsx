@@ -7,7 +7,6 @@ import { storage } from 'soundor:storage';
 import { afterEach, expect, test } from 'vitest';
 
 import { App } from '../../../app/app';
-import { audition, recoverAudition } from '../../audition';
 import { loadFavorites } from '../../favorites';
 import { browserOpen } from '../open';
 
@@ -108,28 +107,31 @@ test("a rename cannot take another preset's name", async () => {
   ).toEqual(['One', 'Two']);
 });
 
-test('an audition plays the selected preset, and Cancel brings back the edits', async () => {
+test('audition follows browser selection without editing the sound, solo, or history', async () => {
   parameters.inputGain.set(3);
   state.soloBand.set(2);
   const user = await open();
+  const original = presets.getSnapshot();
   const undoable = history.canUndo();
   await user.click(screen.getByRole('switch', { name: 'Audition' }));
-  expect(parameters.inputGain.get()).toBe(3);
+  expect(presets.audition.get()).toBeNull();
   await user.click(preset('Vocal Presence'));
-  expect(parameters.band5Active.get()).toBe(true);
-  expect(parameters.inputGain.get()).toBe(0);
-  expect(state.soloBand.get()).toBe(0);
-  // The loaded preset plays as edited.
-  await user.click(preset('Init'));
+  expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
+  expect(presets.audition.get()?.value.parameters.band5Active).toBe(true);
+  expect(parameters.band5Active.get()).toBe(false);
   expect(parameters.inputGain.get()).toBe(3);
+  expect(state.soloBand.get()).toBe(2);
+  expect(presets.getSnapshot()).toEqual(original);
+
+  await user.click(preset('Kick Tighten'));
+  expect(presets.audition.get()?.ref?.id).toBe('kick-tighten');
+  await user.click(preset('Init'));
+  expect(presets.audition.get()).toBeNull();
 
   await user.click(preset('Vocal Presence'));
   await user.click(button('Cancel'));
-  expect(parameters.band5Active.get()).toBe(false);
-  expect(parameters.inputGain.get()).toBe(3);
-  // A solo does not come back.
-  expect(state.soloBand.get()).toBe(0);
-  expect(state.audition.get()).toBeNull();
+  expect(presets.audition.get()).toBeNull();
+  expect(state.soloBand.get()).toBe(2);
   expect(history.canUndo()).toBe(undoable);
 });
 
@@ -143,7 +145,8 @@ test('loading what is auditioned undoes to the settings from before', async () =
     selected: { source: 'factory', id: 'vocal-presence' },
     modified: false,
   });
-  expect(state.audition.get()).toBeNull();
+  expect(presets.audition.get()).toBeNull();
+  expect(history.undoLabel()).toBe('Load Vocal Presence');
   await act(() => history.undo());
   expect(parameters.inputGain.get()).toBe(3);
   expect(parameters.band5Active.get()).toBe(false);
@@ -155,6 +158,7 @@ test('saving during an audition saves the settings from before it', async () => 
   await user.click(screen.getByRole('switch', { name: 'Audition' }));
   await user.click(preset('Vocal Presence'));
   await user.click(button('Save current as…'));
+  expect(presets.audition.get()?.ref?.id).toBe('vocal-presence');
   await user.keyboard('Mine{Enter}');
   await waitFor(() => expect(preset('Mine')).toBeTruthy());
   const saved = presets.list().find((p) => p.name === 'Mine')!;
@@ -164,11 +168,22 @@ test('saving during an audition saves the settings from before it', async () => 
   });
 });
 
-test('the next editor puts back the settings an audition left', () => {
-  parameters.inputGain.set(3);
-  audition({ source: 'factory', id: 'vocal-presence' });
-  expect(parameters.inputGain.get()).toBe(0);
-  recoverAudition();
-  expect(parameters.inputGain.get()).toBe(3);
-  expect(state.audition.get()).toBeNull();
+test('the browser reflects a preview ended by the runtime', async () => {
+  const user = await open();
+  await user.click(preset('Vocal Presence'));
+  await user.click(screen.getByRole('switch', { name: 'Audition' }));
+  expect(screen.getByText('Auditioning Vocal Presence')).toBeTruthy();
+  await act(() => parameters.inputGain.set(3));
+  expect(presets.audition.get()).toBeNull();
+  expect(screen.queryByText('Auditioning Vocal Presence')).toBeNull();
+  await user.click(preset('Kick Tighten'));
+  expect(presets.audition.get()).toBeNull();
+});
+
+test('an unavailable audition target leaves the current preview and settings intact', () => {
+  presets.audition.start({ source: 'factory', id: 'vocal-presence' });
+  const original = presets.audition.get();
+  expect(() => presets.audition.start({ source: 'user', id: 'missing' })).toThrow();
+  expect(presets.audition.get()).toEqual(original);
+  expect(parameters.band1Active.get()).toBe(false);
 });

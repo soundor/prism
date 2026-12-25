@@ -9,12 +9,11 @@ import {
 } from '@soundor/components';
 import { textStyle, useTheme } from '@soundor/components/theme';
 import { List, Search, Star, User } from '@soundor/icons/lucide';
-import { Text, View } from '@soundor/react';
+import { Text, View, useAudition } from '@soundor/react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { environment } from 'soundor:host';
 import { presets, type Preset, type PresetRef } from 'soundor:presets';
 
-import { audition, endAudition } from '../audition';
 import { FailureDialog, type Failure } from '../failure-dialog';
 import { exportPreset, importLabel, importPresets } from '../files';
 import { loadFavorites, moveFavorite, presetKey, setFavorite, useFavorites } from '../favorites';
@@ -38,7 +37,7 @@ import { Sidebar } from './sidebar';
 
 /** At once: the dialog's content stays mounted while it fades. */
 function close() {
-  endAudition();
+  presets.audition.stop();
   browserOpen.set(false);
 }
 
@@ -71,34 +70,45 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
   const [selectedKey, setSelectedKey] = useState(() => current.ref && presetKey(current.ref));
   const [question, setQuestion] = useState<Question | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
-  /** While auditioning: whether the loaded preset had been edited before. */
-  const [auditioning, setAuditioning] = useState<{ edited: boolean } | null>(null);
+  const playing = useAudition(presets);
+  // The switch can wait for a selection when there is nothing to preview yet.
+  const [previewOnSelect, setPreviewOnSelect] = useState(false);
 
   const visible = useMemo(
     () => filterPresets(all, library, query, favorites),
     [all, library, query, favorites],
   );
   const selected = visible.find((preset) => presetKey(preset.ref) === selectedKey) ?? null;
-  const edited = auditioning ? auditioning.edited : current.modified;
   const loadStateOf = (preset: Preset): LoadState =>
-    !samePreset(preset.ref, current.ref) ? 'other' : edited ? 'edited' : 'loaded';
+    !samePreset(preset.ref, current.ref) ? 'other' : current.modified ? 'edited' : 'loaded';
   const loadState = selected ? loadStateOf(selected) : 'other';
 
   useEffect(() => void loadFavorites(), []);
 
-  // What plays follows the selection. The loaded preset plays as it was, edits
-  // and all. Closing the browser, or the editor, puts that back.
-  const playing = auditioning && selected && loadState === 'other' ? selected : null;
-  useEffect(() => {
-    if (auditioning) audition(playing?.ref ?? null);
-    // A change to the list alone does not play the same preset again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auditioning, playing && presetKey(playing.ref)]);
-  useEffect(() => endAudition, []);
-
   const stopAudition = () => {
-    endAudition();
-    setAuditioning(null);
+    presets.audition.stop();
+    setPreviewOnSelect(false);
+  };
+
+  const preview = (preset: Preset | null) => {
+    if (!preset || samePreset(preset.ref, current.ref)) {
+      presets.audition.stop();
+      setPreviewOnSelect(true);
+      return;
+    }
+    try {
+      if (!samePreset(preset.ref, presets.audition.get()?.ref ?? null)) {
+        presets.audition.start(preset.ref);
+      }
+      setPreviewOnSelect(false);
+    } catch (error) {
+      setFailure({ title: 'The preset could not be auditioned', message: errorMessage(error) });
+    }
+  };
+
+  const select = (key: string | null, preset: Preset | null) => {
+    setSelectedKey(key);
+    if (previewOnSelect || presets.audition.get()) preview(preset);
   };
 
   // A preset to focus once the list shows it: one just made, renamed or next
@@ -117,8 +127,13 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
     setQuery(nextQuery);
     if (selectedKey !== null && keys.includes(selectedKey)) return;
     // Typing a search should not play whatever comes first.
-    if (auditioning && nextQuery !== query) setSelectedKey(null);
-    else setSelectedKey(loaded !== null && keys.includes(loaded) ? loaded : (keys[0] ?? null));
+    const key =
+      (previewOnSelect || playing) && nextQuery !== query
+        ? null
+        : loaded !== null && keys.includes(loaded)
+          ? loaded
+          : (keys[0] ?? null);
+    select(key, next.find((preset) => presetKey(preset.ref) === key) ?? null);
   };
   const reveal = (ref: PresetRef) => {
     if (library === 'factory' || library === 'favorites') setLibrary('user');
@@ -136,11 +151,14 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
   };
   const load = (preset: Preset) => {
     const state = loadStateOf(preset);
-    // First, so that undoing the load brings back the settings from before.
-    stopAudition();
-    if (state === 'other') loadPreset(preset);
-    else if (state === 'edited') revertPreset();
-    close();
+    try {
+      if (state === 'other') loadPreset(preset);
+      else if (state === 'edited') revertPreset();
+      else presets.audition.stop();
+      browserOpen.set(false);
+    } catch (error) {
+      setFailure({ title: 'The preset could not be loaded', message: errorMessage(error) });
+    }
   };
   const duplicate = (preset: Preset) =>
     attempt('The preset could not be duplicated', async () => {
@@ -182,15 +200,10 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
     else if (action === 'export')
       void attempt('The preset could not be exported', () => exportPreset(preset.ref));
     else {
-      // It takes the current settings, not the ones being heard.
-      if (action === 'overwrite') stopAudition();
       setQuestion({ kind: action, preset });
     }
   };
-  const saveAs = () => {
-    stopAudition();
-    setQuestion({ kind: 'saveAs' });
-  };
+  const saveAs = () => setQuestion({ kind: 'saveAs' });
 
   return (
     <>
@@ -250,7 +263,9 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
                   selected={selected && selectedKey}
                   favorites={favorites}
                   loadStateOf={loadStateOf}
-                  onSelect={setSelectedKey}
+                  onSelect={(key) =>
+                    select(key, visible.find((preset) => presetKey(preset.ref) === key) ?? null)
+                  }
                   onAction={onAction}
                 />
               </View>
@@ -279,8 +294,8 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
           variant="switch"
           style={{ alignSelf: 'center' }}
           label="Audition"
-          value={auditioning !== null}
-          onChange={(on) => (on ? setAuditioning({ edited: current.modified }) : stopAudition())}
+          value={previewOnSelect || playing !== null}
+          onChange={(on) => (on ? preview(selected) : stopAudition())}
         />
         <Text
           numberOfLines={1}
@@ -290,13 +305,11 @@ function Contents({ listRef }: { listRef: RefObject<SelectableListHandle<string>
             { flex: 1, minWidth: 0 },
           ]}
         >
-          {!auditioning
-            ? 'Hear each preset as you select it'
-            : !selected
+          {playing
+            ? `Auditioning ${playing.name ?? 'preset'}`
+            : previewOnSelect
               ? 'Select a preset to hear it'
-              : playing
-                ? 'Cancel restores your settings'
-                : 'Playing your current settings'}
+              : 'Hear each preset as you select it'}
         </Text>
         <Button onPress={close}>{playing ? 'Cancel' : 'Close'}</Button>
         <Button

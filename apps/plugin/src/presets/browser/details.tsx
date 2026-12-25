@@ -3,12 +3,17 @@ import { textStyle, useTheme } from '@soundor/components/theme';
 import { Ellipsis, Spline } from '@soundor/icons/lucide';
 import { Text, View } from '@soundor/react';
 import { useMemo } from 'react';
-import type { Preset } from 'soundor:presets';
+import { presets, type Preset } from 'soundor:presets';
 
-import { filterTypeLabel, type Band } from '../../bands/catalog';
+import {
+  bandFields,
+  bandParameterId,
+  bandSlots,
+  filterTypeLabel,
+  type Band,
+} from '../../bands/catalog';
 import { BandDot } from '../../inspector/band-strip';
 import { setFavorite } from '../favorites';
-import { presetSetup } from '../setup';
 import { PresetActions, type LoadState, type PresetAction } from './preset-actions';
 import { CurvePreview } from './preview';
 import { Star } from './star';
@@ -87,13 +92,17 @@ export function PresetDetails({
 
 function Summary({ preset, edited }: { preset: Preset; edited: boolean }) {
   const theme = useTheme();
-  const bands = useMemo(
-    () =>
-      presetSetup(preset.ref)
-        .bands.map((band, i): Band => ({ ...band, slot: i + 1 }))
-        .filter((band) => band.active),
-    [preset],
-  );
+  const bands = useMemo(() => {
+    const { parameters } = presets.read(preset.ref);
+    return bandSlots.flatMap((slot) => {
+      if (!parameters[bandParameterId(slot, 'active') as keyof typeof parameters]) return [];
+      const fields = bandFields.map((field) => [
+        field,
+        parameters[bandParameterId(slot, field) as keyof typeof parameters],
+      ]);
+      return [{ slot, ...Object.fromEntries(fields) } as Band];
+    });
+  }, [preset]);
   const kind = preset.ref.source === 'factory' ? 'Factory preset · read-only' : 'User preset';
   const count =
     bands.length === 0 ? 'no bands' : bands.length === 1 ? '1 band' : `${bands.length} bands`;

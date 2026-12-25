@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "kind": "project",
+  "schema": 2,
+  "parameters": { "inputGain": 3 },
+  "state": {
+    "compareSide": "a",
+    "compareOther": {
+      "version": 1,
+      "kind": "preset",
+      "schema": 2,
+      "preset": { "source": "factory", "id": "init", "name": "Init" },
+      "parameters": { "inputGain": -2 },
+      "state": {}
+    }
+  }
+}

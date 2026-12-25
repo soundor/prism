@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+* Preset auditions change playback without editing EQ controls, saved settings, or undo history. Closing the editor ends the audition immediately.
+* A/B sides keep their own preset selections. Projects with legacy A/B snapshots and interrupted auditions are migrated on restore.
+
 ## [0.2.1](https://github.com/soundor/prism/compare/v0.2.0...v0.2.1) (2026-12-05)
 
 

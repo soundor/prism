@@ -168,6 +168,7 @@ export default defineSoundorConfig({
   },
   runtimes: [vst3Runtime(), webRuntime({ inputs: './web/inputs.ts' })],
   schema: {
+    version: 2,
     parameterGroups: {
       global: { label: 'Global' },
       ...Object.fromEntries(bandSlots.map((slot) => [`band${slot}`, { label: `Band ${slot}` }])),
@@ -198,33 +199,6 @@ export default defineSoundorConfig({
       ...Object.assign({}, ...bandSlots.map(bandParameters)),
     },
     types: {
-      FilterType: { enum: filterTypes.map((option) => option.value) },
-      Slope: { enum: slopes.map((option) => option.value) },
-      Channel: { enum: channels.map((option) => option.value) },
-      Band: {
-        struct: {
-          active: 'boolean',
-          enabled: 'boolean',
-          type: 'FilterType',
-          frequency: 'float32',
-          gain: 'float32',
-          q: 'float32',
-          slope: 'Slope',
-          channel: 'Channel',
-          solo: 'boolean', // Required by saved 0.1.0 A/B snapshots; no longer read.
-        },
-      },
-      // Everything A/B compares: the band slots, the two gains and Auto Gain.
-      CompareSnapshot: {
-        struct: {
-          bands: 'Band[]',
-          inputGain: 'float32',
-          outputGain: 'float32',
-          autoGain: 'boolean', // Off in snapshots saved before it: a missing member is false.
-        },
-      },
-      // What an audition in the preset browser puts back when it ends.
-      Audition: { struct: { setup: 'CompareSnapshot' } },
       CompareSide: { enum: ['a', 'b'] },
       AnalyzerMode: { enum: ['off', 'pre', 'post', 'prePost'] },
       AnalyzerFftSize: { enum: ['fft2048', 'fft4096', 'fft8192', 'fft16384'] },
@@ -240,12 +214,10 @@ export default defineSoundorConfig({
       // Not in presets: the editor resets A/B as it loads one. View settings
       // stay per track.
       compareSide: { type: 'CompareSide', default: 'a' },
-      compareOther: { type: 'CompareSnapshot?', default: null },
+      compareOther: { type: 'preset?', default: null },
       // One-based band slot; zero means no solo. For listening while the editor
       // is open: never saved or undone, and not part of presets or A/B.
       soloBand: { type: 'uint8', default: 0, audio: true, lifetime: 'editor', preset: 'reset' },
-      // Set only while a preset is auditioned; the next editor to open ends one left behind.
-      audition: { type: 'Audition?', default: null },
       analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },
       analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192' },
       analyzerWindow: { type: 'AnalyzerWindow', default: 'hann' },

@@ -1,18 +1,17 @@
 import { history } from 'soundor:history';
+import { presets } from 'soundor:presets';
 import { state, type CompareSide } from 'soundor:state';
 
 import { clearSelection } from '../bands/selection';
-import { applySetup, captureSetup, defaultSetup } from './setup';
 
 export const otherSide = (side: CompareSide) => (side === 'a' ? 'b' : 'a');
 
 export function switchCompare(side: CompareSide) {
   if (side === state.compareSide.get()) return;
   history.transaction(`Switch to ${side.toUpperCase()}`, () => {
-    const current = captureSetup();
+    const current = presets.capture();
     const other = state.compareOther.get();
-    state.soloBand.set(0);
-    applySetup(other ?? defaultSetup);
+    presets.apply(other ?? presets.read({ source: 'factory', id: 'init' }));
     state.compareOther.set(current);
     state.compareSide.set(side);
   });
@@ -21,7 +20,7 @@ export function switchCompare(side: CompareSide) {
 
 export function copyCompare() {
   const side = state.compareSide.get();
-  state.compareOther.set(captureSetup(), {
+  state.compareOther.set(presets.capture(), {
     history: { label: `Copy ${side.toUpperCase()} to ${otherSide(side).toUpperCase()}` },
   });
 }
