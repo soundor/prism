@@ -1,16 +1,10 @@
 import type { PlotSamples, PlotSource } from '@soundor/components';
-import { mockNative, publishStream } from '@soundor/testing-library/react';
+import { publishStream } from '@soundor/testing-library/react';
 import { state } from 'soundor:state';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 
 import { GRID_POINTS } from '../../graph/response';
 import { createAnalyzer, SPECTROGRAM_COLUMNS } from '../analyzer';
-
-const analyze = vi.fn();
-beforeEach(() => {
-  analyze.mockClear();
-  mockNative('analyze', analyze);
-});
 
 /** A published spectrum: `pre` dBFS everywhere before the EQ, `post` after, held at `peak`. */
 const spectrum = (pre: number, post: number, peak = post) =>
@@ -24,27 +18,6 @@ const levels = (source: PlotSource<PlotSamples>) =>
 
 let stop: (() => void) | undefined;
 afterEach(() => stop?.());
-
-test('asks the processor to analyze while it runs, and again when a setting changes', () => {
-  const analyzer = createAnalyzer();
-  stop = analyzer.start();
-  expect(analyze).toHaveBeenCalledOnce();
-  for (const change of [
-    () => state.analyzerFftSize.set('fft16384'),
-    () => state.analyzerSmoothing.set('oct3'),
-    () => state.analyzerTilt.set(3),
-    () => state.analyzerPeakHold.set(true),
-  ]) {
-    analyze.mockClear();
-    change();
-    expect(analyze).toHaveBeenCalledOnce();
-  }
-  stop();
-  stop = undefined;
-  analyze.mockClear();
-  state.analyzerTilt.set(6);
-  expect(analyze).not.toHaveBeenCalled();
-});
 
 test('draws the spectra and peaks as the processor publishes them', () => {
   const analyzer = createAnalyzer();
@@ -88,10 +61,17 @@ test('draws the spectrogram rows the processor publishes, while it is shown and 
   expect(values()[0]).toBe(-30);
 });
 
-test('asks the processor again when the spectrogram is shown or hidden', () => {
+test('stopping leaves the last drawn spectrum and spectrogram in place', () => {
   const analyzer = createAnalyzer();
-  stop = analyzer.start();
-  analyze.mockClear();
   state.showSpectrogram.set(true);
-  expect(analyze).toHaveBeenCalledOnce();
+  stop = analyzer.start();
+  publishStream('spectrum', spectrum(-40, -30));
+  publishStream('spectrogram', new Float32Array(SPECTROGRAM_COLUMNS).fill(-30));
+  stop();
+  stop = undefined;
+
+  publishStream('spectrum', spectrum(-20, -10));
+  publishStream('spectrogram', new Float32Array(SPECTROGRAM_COLUMNS).fill(-10));
+  expect(levels(analyzer.pre)[0]).toBe(-40);
+  expect(analyzer.spectrogram.get()!.values[0]).toBe(-30);
 });

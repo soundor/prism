@@ -3,6 +3,8 @@
 
 use std::f64::consts::TAU;
 
+use soundor::types::AnalyzerWindow;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Window {
     #[default]
@@ -12,17 +14,18 @@ pub enum Window {
     FlatTop,
 }
 
-impl Window {
-    /// The window at an option index of `AnalyzerWindow`.
-    pub fn from_index(index: u32) -> Self {
-        match index {
-            1 => Self::BlackmanHarris,
-            2 => Self::Hamming,
-            3 => Self::FlatTop,
-            _ => Self::Hann,
+impl From<AnalyzerWindow> for Window {
+    fn from(window: AnalyzerWindow) -> Self {
+        match window {
+            AnalyzerWindow::Hann => Self::Hann,
+            AnalyzerWindow::BlackmanHarris => Self::BlackmanHarris,
+            AnalyzerWindow::Hamming => Self::Hamming,
+            AnalyzerWindow::FlatTop => Self::FlatTop,
         }
     }
+}
 
+impl Window {
     /// The cosine-sum coefficients: w(n) = Σ (−1)^k a_k cos(2πkn/N).
     fn coefficients(self) -> &'static [f64] {
         match self {

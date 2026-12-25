@@ -9,9 +9,9 @@
 
 use std::time::Instant;
 
-use prism::{PluginController, PluginProcessor};
-use soundor::NativeMethods;
-use soundor::testing::{TestController, TestProcessor};
+use prism::PluginProcessor;
+use soundor::testing::TestProcessor;
+use soundor::types::AnalyzerFftSize;
 
 const RATE: f64 = 192_000.0;
 const BLOCK: usize = 256;
@@ -51,14 +51,9 @@ fn load(auto_gain: bool) -> f64 {
         processor.set_parameter(&band("Gain"), 3.0);
     }
     processor.set_parameter("autoGain", f64::from(u8::from(auto_gain)));
-    let controller = TestController::<PluginController>::for_processor(&processor);
-    for (field, json) in [
-        ("analyzerFftSize", "\"fft16384\""),
-        ("showSpectrogram", "true"),
-    ] {
-        controller.host().set_state_json(field, json);
-    }
-    controller.task(PluginController::analyze);
+    processor.open_editor();
+    processor.state_mut().analyzer_fft_size = AnalyzerFftSize::Fft16384;
+    processor.state_mut().show_spectrogram = true;
 
     let input: Vec<f32> = (0..BLOCK)
         .map(|i| ((i as f32) * 0.37).sin() * 0.3)

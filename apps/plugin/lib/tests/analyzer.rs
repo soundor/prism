@@ -1,10 +1,12 @@
-//! The analyzer as the editor drives it: the controller hands the processor
-//! the settings in state, and the processor publishes spectra.
+//! Spectrum and spectrogram analysis driven by processor state and editor presence.
 
+use prism::PluginProcessor;
 use prism::analyzer::{GRID_POINTS, SILENCE, SPECTROGRAM_COLUMNS};
-use prism::{PluginController, PluginProcessor};
-use soundor::NativeMethods;
-use soundor::testing::{CountingAllocator, TestController, TestEditor, TestProcessor};
+use soundor::StateSnapshot;
+use soundor::testing::{CountingAllocator, TestProcessor};
+use soundor::types::{
+    AnalyzerFftSize, AnalyzerMode, AnalyzerSmoothing, AnalyzerSpeed, AnalyzerWindow,
+};
 
 #[global_allocator]
 static ALLOCATOR: CountingAllocator = CountingAllocator;
@@ -34,15 +36,16 @@ fn processor(parameters: &[(&str, f64)]) -> TestProcessor<PluginProcessor> {
     builder.build()
 }
 
-/// The editor opening with `state` (field, JSON value) set, and, unless it
-/// says otherwise, the spectrum neither smoothed nor tilted.
-fn open(processor: &TestProcessor<PluginProcessor>, state: &[(&str, &str)]) {
-    let controller = TestController::<PluginController>::for_processor(processor);
-    let plain = [("analyzerSmoothing", "\"off\""), ("analyzerTilt", "0")];
-    for (field, json) in plain.iter().chain(state) {
-        controller.host().set_state_json(field, json);
-    }
-    controller.task(PluginController::analyze);
+/// Opens the editor and sets up the analyzer, with no tilt or smoothing by default.
+fn open(
+    processor: &mut TestProcessor<PluginProcessor>,
+    configure: impl FnOnce(&mut StateSnapshot),
+) {
+    processor.open_editor();
+    let state = processor.state_mut();
+    state.analyzer_smoothing = AnalyzerSmoothing::Off;
+    state.analyzer_tilt = 0.0;
+    configure(state);
 }
 
 /// The pre and post spectra after `input` plays on both channels.
@@ -60,7 +63,9 @@ fn spectra(processor: &mut TestProcessor<PluginProcessor>, input: &[f32]) -> (Ve
 #[test]
 fn a_full_scale_sine_reads_0_dbfs_at_its_frequency() {
     let mut processor = processor(&[]);
-    open(&processor, &[("analyzerWindow", "\"flatTop\"")]);
+    open(&mut processor, |state| {
+        state.analyzer_window = AnalyzerWindow::FlatTop
+    });
     let (pre, post) = spectra(&mut processor, &sine(1000.0, 1.0, RATE as usize));
     let at = point(1000.0);
     for spectrum in [&pre, &post] {
@@ -72,26 +77,22 @@ fn a_full_scale_sine_reads_0_dbfs_at_its_frequency() {
 
 #[test]
 fn every_window_and_size_finds_the_tone() {
-    for window in ["hann", "blackmanHarris", "hamming", "flatTop"] {
-        for size in ["fft2048", "fft4096", "fft8192", "fft16384"] {
+    for window in AnalyzerWindow::ALL {
+        for size in AnalyzerFftSize::ALL {
             let mut processor = processor(&[]);
-            let (window_json, size_json) = (format!("\"{window}\""), format!("\"{size}\""));
-            open(
-                &processor,
-                &[
-                    ("analyzerWindow", &window_json),
-                    ("analyzerFftSize", &size_json),
-                ],
-            );
+            open(&mut processor, |state| {
+                state.analyzer_window = window;
+                state.analyzer_fft_size = size;
+            });
             let (pre, _) = spectra(&mut processor, &sine(3000.0, 0.5, RATE as usize / 2));
             let at = point(3000.0);
             // -6 dBFS, less at most a Hamming window's worst scalloping loss (1.75 dB).
             assert!(
                 (-7.8..-5.9).contains(&pre[at]),
-                "{window} {size}: {} dBFS",
+                "{window:?} {size:?}: {} dBFS",
                 pre[at]
             );
-            assert!(pre[at] > pre[point(300.0)] + 30.0, "{window} {size}");
+            assert!(pre[at] > pre[point(300.0)] + 30.0, "{window:?} {size:?}");
         }
     }
 }
@@ -105,7 +106,9 @@ fn post_shows_the_eq_and_output_gain_and_pre_the_input_gain() {
         ("inputGain", -6.0),
         ("outputGain", 3.0),
     ]);
-    open(&processor, &[("analyzerWindow", "\"flatTop\"")]);
+    open(&mut processor, |state| {
+        state.analyzer_window = AnalyzerWindow::FlatTop
+    });
     let (pre, post) = spectra(&mut processor, &sine(1000.0, 0.5, RATE as usize));
     let at = point(1000.0);
     assert!((pre[at] - -12.0).abs() < 0.2, "pre {}", pre[at]);
@@ -113,18 +116,22 @@ fn post_shows_the_eq_and_output_gain_and_pre_the_input_gain() {
 }
 
 #[test]
-fn nothing_is_analyzed_until_the_editor_asks() {
+fn nothing_is_analyzed_without_an_editor() {
     let mut processor = processor(&[]);
     processor.process(&[sine(1000.0, 0.5, 9600), sine(1000.0, 0.5, 9600)]);
     assert!(processor.stream_buffer::<f32>("spectrum").is_none());
+    assert!(processor.stream_buffer::<f32>("spectrogram").is_none());
 }
 
 #[test]
 fn nothing_is_analyzed_with_the_analyzer_off() {
     let mut processor = processor(&[]);
-    open(&processor, &[("analyzerMode", "\"off\"")]);
+    open(&mut processor, |state| {
+        state.analyzer_mode = AnalyzerMode::Off
+    });
     processor.process(&[sine(1000.0, 0.5, 9600), sine(1000.0, 0.5, 9600)]);
     assert!(processor.stream_buffer::<f32>("spectrum").is_none());
+    assert!(processor.stream_buffer::<f32>("spectrogram").is_none());
 }
 
 /// The spectrogram column nearest `frequency`.
@@ -138,31 +145,56 @@ fn the_spectrum_is_smoothed_and_tilted_as_the_settings_ask() {
     let input = sine(4000.0, 0.5, 24_000);
     let at = point(4000.0);
     let mut plain = processor(&[]);
-    open(&plain, &[]);
+    open(&mut plain, |_| {});
     let (_, plain) = spectra(&mut plain, &input);
 
     let mut tilted = processor(&[]);
-    open(&tilted, &[("analyzerTilt", "4.5")]);
+    open(&mut tilted, |state| state.analyzer_tilt = 4.5);
     let (_, tilted) = spectra(&mut tilted, &input);
     // Two octaves over 1 kHz.
     let gained = tilted[at] - plain[at];
     assert!((gained - 9.0).abs() < 0.1, "{gained}");
 
     let mut smoothed = processor(&[]);
-    open(&smoothed, &[("analyzerSmoothing", "\"oct3\"")]);
+    open(&mut smoothed, |state| {
+        state.analyzer_smoothing = AnalyzerSmoothing::Oct3
+    });
     let (_, smoothed) = spectra(&mut smoothed, &input);
     let mean = plain[at - 5..=at + 5].iter().sum::<f32>() / 11.0;
     assert!((smoothed[at] - mean).abs() < 1e-3, "{}", smoothed[at]);
 }
 
 #[test]
+fn state_changes_take_effect_on_the_next_analyzer_frame() {
+    let mut processor = processor(&[]);
+    open(&mut processor, |_| {});
+    let input = sine(4000.0, 0.5, RATE as usize);
+    let (_, before) = spectra(&mut processor, &input);
+
+    processor.state_mut().analyzer_tilt = 4.5;
+    let next_hop = &input[..800];
+    let (_, after) = spectra(&mut processor, next_hop);
+    let bin = point(4000.0);
+    let tilt = after[bin] - before[bin];
+    assert!((tilt - 9.0).abs() < 0.1, "{tilt} dB");
+
+    let last = processor.stream_buffer::<f32>("spectrum");
+    let state = processor.state_mut();
+    state.analyzer_mode = AnalyzerMode::Off;
+    state.show_spectrogram = true;
+    processor.process(&[next_hop, next_hop]);
+    assert_eq!(processor.stream_buffer::<f32>("spectrum"), last);
+    assert!(processor.stream_buffer::<f32>("spectrogram").is_some());
+}
+
+#[test]
 fn held_peaks_outlast_the_sound() {
-    for (hold, held) in [("true", true), ("false", false)] {
+    for hold in [true, false] {
         let mut processor = processor(&[]);
-        open(
-            &processor,
-            &[("analyzerPeakHold", hold), ("analyzerSpeed", "\"fast\"")],
-        );
+        open(&mut processor, |state| {
+            state.analyzer_peak_hold = hold;
+            state.analyzer_speed = AnalyzerSpeed::Fast;
+        });
         let tone = sine(1000.0, 0.5, 24_000);
         processor.process(&[&tone, &tone]);
         let quiet = vec![0.0; 48_000];
@@ -171,17 +203,17 @@ fn held_peaks_outlast_the_sound() {
         let at = point(1000.0);
         let (post, peak) = (spectrum[GRID_POINTS + at], spectrum[2 * GRID_POINTS + at]);
         assert!(post < -60.0, "{post}");
-        assert_eq!(peak > -9.0, held, "{peak}");
+        assert_eq!(peak > -9.0, hold, "{peak}");
     }
 }
 
 #[test]
 fn the_spectrogram_alone_is_measured_with_the_analyzer_off() {
     let mut processor = processor(&[]);
-    open(
-        &processor,
-        &[("analyzerMode", "\"off\""), ("showSpectrogram", "true")],
-    );
+    open(&mut processor, |state| {
+        state.analyzer_mode = AnalyzerMode::Off;
+        state.show_spectrogram = true;
+    });
     let input = sine(1000.0, 0.5, 9600);
     processor.process(&[&input, &input]);
     assert!(processor.stream_buffer::<f32>("spectrum").is_none());
@@ -200,14 +232,11 @@ fn the_spectrogram_shows_a_tone_wherever_it_falls_in_a_column() {
     // At 10 kHz a column spans some 430 Hz, about 150 bins of a 16k FFT.
     for frequency in [10_000.0, 10_100.0, 10_200.0, 10_300.0, 10_400.0] {
         let mut processor = processor(&[]);
-        open(
-            &processor,
-            &[
-                ("showSpectrogram", "true"),
-                ("analyzerFftSize", "\"fft16384\""),
-                ("analyzerTilt", "3"),
-            ],
-        );
+        open(&mut processor, |state| {
+            state.show_spectrogram = true;
+            state.analyzer_fft_size = AnalyzerFftSize::Fft16384;
+            state.analyzer_tilt = 3.0;
+        });
         let input = sine(frequency, 0.5, 24_000);
         processor.process(&[&input, &input]);
         let frame = processor.stream_buffer::<f32>("spectrogram").unwrap();
@@ -224,7 +253,7 @@ fn the_spectrogram_shows_a_tone_wherever_it_falls_in_a_column() {
 #[test]
 fn the_spectrogram_is_not_measured_while_hidden() {
     let mut processor = processor(&[]);
-    open(&processor, &[]);
+    open(&mut processor, |_| {});
     let input = sine(1000.0, 0.5, 9600);
     processor.process(&[&input, &input]);
     assert!(processor.stream_buffer::<f32>("spectrum").is_some());
@@ -234,7 +263,7 @@ fn the_spectrogram_is_not_measured_while_hidden() {
 #[test]
 fn the_spectrogram_holds_still_once_the_host_stops_and_the_sound_has_ended() {
     let mut processor = processor(&[]);
-    open(&processor, &[("showSpectrogram", "true")]);
+    open(&mut processor, |state| state.show_spectrogram = true);
     let tone = sine(1000.0, 0.5, 4800);
     // Less than the FFT's window, so that each new frame would differ.
     let silence = vec![0.0; 1600];
@@ -263,38 +292,32 @@ fn the_spectrogram_holds_still_once_the_host_stops_and_the_sound_has_ended() {
 }
 
 #[test]
-fn it_runs_until_the_last_editor_closes_and_again_with_the_next() {
+fn it_runs_while_an_editor_is_open_and_resumes_after_reopening() {
     let mut processor = processor(&[]);
-    let controller = TestController::<PluginController>::for_processor(&processor);
-    let open = || {
-        let editor = controller.open_editor(TestEditor::new(1200.0, 720.0));
-        controller.task(PluginController::analyze);
-        editor
-    };
     // Each tone reads differently, so a spectrum that stays is an old one.
     let mut frequency = 500.0;
-    let mut runs = || {
+    let mut runs = |processor: &mut TestProcessor<PluginProcessor>| {
         let before = processor.stream_buffer::<f32>("spectrum");
         frequency *= 1.5;
         let input = sine(frequency, 0.5, 9600);
         processor.process(&[&input, &input]);
         processor.stream_buffer::<f32>("spectrum") != before
     };
-    assert!(!runs());
-    let (first, second) = (open(), open());
-    assert!(runs());
-    controller.close_editor(first);
-    assert!(runs());
-    controller.close_editor(second);
-    assert!(!runs());
-    open();
-    assert!(runs());
+    assert!(!runs(&mut processor));
+    processor.open_editor();
+    assert!(runs(&mut processor));
+    processor.hide_editor();
+    assert!(runs(&mut processor));
+    processor.close_editor();
+    assert!(!runs(&mut processor));
+    processor.open_editor();
+    assert!(runs(&mut processor));
 }
 
 #[test]
 fn silence_reads_as_silence() {
     let mut processor = processor(&[]);
-    open(&processor, &[]);
+    open(&mut processor, |_| {});
     let (pre, post) = spectra(&mut processor, &vec![0.0; 9600]);
     assert!(pre.iter().chain(&post).all(|&db| db == SILENCE));
 }
@@ -302,7 +325,7 @@ fn silence_reads_as_silence() {
 #[test]
 fn spectra_come_about_60_times_a_second() {
     let mut processor = processor(&[]);
-    open(&processor, &[]);
+    open(&mut processor, |_| {});
     let input = sine(440.0, 0.5, 256);
     let mut published = 0;
     let mut last = None;
@@ -320,17 +343,11 @@ fn spectra_come_about_60_times_a_second() {
 #[test]
 fn analyzing_and_changing_its_settings_do_not_allocate() {
     let mut processor = processor(&[]);
-    let controller = TestController::<PluginController>::for_processor(&processor);
-    controller.task(PluginController::analyze);
+    processor.open_editor();
     let input = sine(440.0, 0.5, 4800);
     processor.process(&[&input, &input]);
-    controller
-        .host()
-        .set_state_json("analyzerFftSize", "\"fft16384\"");
-    controller
-        .host()
-        .set_state_json("analyzerWindow", "\"hamming\"");
-    controller.task(PluginController::analyze);
+    processor.state_mut().analyzer_fft_size = AnalyzerFftSize::Fft16384;
+    processor.state_mut().analyzer_window = AnalyzerWindow::Hamming;
     let before = processor.allocations();
     processor.process(&[&input, &input]);
     assert_eq!(processor.allocations(), before);

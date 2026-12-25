@@ -25,23 +25,20 @@ use std::sync::Arc;
 
 use rustfft::num_complex::Complex;
 use rustfft::{Fft, FftPlanner};
+use soundor::StateSnapshot;
+use soundor::types::{AnalyzerFftSize, AnalyzerMode, AnalyzerSmoothing, AnalyzerSpeed};
 
 use grid::Reading;
 pub use grid::{GRID_POINTS, SPECTROGRAM_COLUMNS};
 use shape::Peaks;
 pub use window::Window;
 
-/// The FFT sizes the settings offer, by option index of `AnalyzerFftSize`.
+/// The FFT sizes the settings offer.
 pub const SIZES: [usize; 4] = [2048, 4096, 8192, 16384];
 /// The largest FFT, and how much of each signal is kept.
 pub const MAX_SIZE: usize = 16384;
 /// How many spectra a second the analyzer measures.
 const FRAMES_PER_SECOND: f64 = 60.0;
-/// The time constants, in seconds, of the slow, medium and fast speeds.
-const SPEEDS: [f64; 3] = [0.26, 0.093, 0.036];
-/// How many grid points on each side are averaged, by option index of
-/// `AnalyzerSmoothing`: the grid's 320 points span 11.6 octaves.
-const SMOOTHING: [usize; 4] = [0, 1, 2, 5];
 /// The level of silence, in dBFS: below anything the editor draws.
 pub const SILENCE: f32 = -120.0;
 /// The sample peak, -90 dBFS, under which a stopped host's output counts as
@@ -52,14 +49,7 @@ const QUIET: f32 = 3.162_277_7e-5;
 /// post one's held peaks.
 pub const SPECTRUM_LENGTH: usize = 3 * GRID_POINTS;
 
-/// In the `analyzer` resource's flags: measure the spectrum.
-pub const SPECTRUM: u32 = 1;
-/// In the `analyzer` resource's flags: measure the spectrogram.
-pub const SPECTROGRAM: u32 = 2;
-/// In the `analyzer` resource's flags: hold the post spectrum's peaks.
-pub const PEAK_HOLD: u32 = 4;
-
-/// What the editor asks for, as the controller hands it over.
+/// The analyzer settings for a processing block.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Settings {
     pub size: usize,
@@ -76,25 +66,33 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// The settings in the `analyzer` resource: the option indices of FFT
-    /// size, window, speed and smoothing, the tilt as an `f32`'s bits, then
-    /// [`SPECTRUM`], [`SPECTROGRAM`] and [`PEAK_HOLD`] as flags; `None` while
-    /// there is nothing to measure.
-    pub fn decode(resource: Option<&[u32]>) -> Option<Self> {
-        let &[size, window, speed, smoothing, tilt, flags] = resource? else {
-            return None;
-        };
-        (flags & (SPECTRUM | SPECTROGRAM) != 0).then(|| Self {
-            size: SIZES[(size as usize).min(SIZES.len() - 1)],
-            window: Window::from_index(window),
-            speed: SPEEDS[(speed as usize).min(SPEEDS.len() - 1)],
-            smoothing: SMOOTHING[(smoothing as usize).min(SMOOTHING.len() - 1)],
-            tilt: Some(f32::from_bits(tilt))
-                .filter(|tilt| tilt.is_finite())
-                .unwrap_or(0.0),
-            peak_hold: flags & PEAK_HOLD != 0,
-            spectrum: flags & SPECTRUM != 0,
-            spectrogram: flags & SPECTROGRAM != 0,
+    /// Reads the processor's state. Returns `None` with both displays off.
+    pub fn from_state(state: &StateSnapshot) -> Option<Self> {
+        let spectrum = state.analyzer_mode != AnalyzerMode::Off;
+        let spectrogram = state.show_spectrogram;
+        (spectrum || spectrogram).then(|| Self {
+            size: match state.analyzer_fft_size {
+                AnalyzerFftSize::Fft2048 => 2048,
+                AnalyzerFftSize::Fft4096 => 4096,
+                AnalyzerFftSize::Fft8192 => 8192,
+                AnalyzerFftSize::Fft16384 => 16384,
+            },
+            window: state.analyzer_window.into(),
+            speed: match state.analyzer_speed {
+                AnalyzerSpeed::Slow => 0.26,
+                AnalyzerSpeed::Medium => 0.093,
+                AnalyzerSpeed::Fast => 0.036,
+            },
+            smoothing: match state.analyzer_smoothing {
+                AnalyzerSmoothing::Off => 0,
+                AnalyzerSmoothing::Oct12 => 1,
+                AnalyzerSmoothing::Oct6 => 2,
+                AnalyzerSmoothing::Oct3 => 5,
+            },
+            tilt: state.analyzer_tilt,
+            peak_hold: state.analyzer_peak_hold,
+            spectrum,
+            spectrogram,
         })
     }
 }

@@ -218,34 +218,21 @@ export default defineSoundorConfig({
       // One-based band slot; zero means no solo. For listening while the editor
       // is open: never saved or undone, and not part of presets or A/B.
       soloBand: { type: 'uint8', default: 0, audio: true, lifetime: 'editor', preset: 'reset' },
-      analyzerMode: { type: 'AnalyzerMode', default: 'prePost' },
-      analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192' },
-      analyzerWindow: { type: 'AnalyzerWindow', default: 'hann' },
-      analyzerSmoothing: { type: 'AnalyzerSmoothing', default: 'oct6' },
-      analyzerSpeed: { type: 'AnalyzerSpeed', default: 'medium' },
-      analyzerTilt: { type: 'float32', default: 4.5 },
+      analyzerMode: { type: 'AnalyzerMode', default: 'prePost', audio: true },
+      analyzerFftSize: { type: 'AnalyzerFftSize', default: 'fft8192', audio: true },
+      analyzerWindow: { type: 'AnalyzerWindow', default: 'hann', audio: true },
+      analyzerSmoothing: { type: 'AnalyzerSmoothing', default: 'oct6', audio: true },
+      analyzerSpeed: { type: 'AnalyzerSpeed', default: 'medium', audio: true },
+      analyzerTilt: { type: 'float32', default: 4.5, audio: true },
       analyzerFloor: { type: 'AnalyzerFloor', default: 'db90' },
-      analyzerPeakHold: { type: 'boolean', default: false },
+      analyzerPeakHold: { type: 'boolean', default: false, audio: true },
       displayMode: { type: 'DisplayMode', default: 'magnitude' },
       displayRange: { type: 'DisplayRange', default: 'db12' },
-      showSpectrogram: { type: 'boolean', default: false },
+      showSpectrogram: { type: 'boolean', default: false, audio: true },
       showKeyboard: { type: 'boolean', default: false },
     },
   },
   native: {
-    // The editor asks the processor to analyze while it shows the analyzer.
-    // The analyzer's settings are enums, which the processor cannot read as
-    // state, so the controller hands it them as a resource.
-    methods: {
-      analyze: {},
-    },
-    resources: {
-      // FFT size, window, speed and smoothing (their option indices), the
-      // tilt (a float32's bits), then flags: 1 measure the spectrum, 2 the
-      // spectrogram, 4 hold peaks; 0 measures nothing.
-      // Empty while no editor is open.
-      analyzer: { type: 'buffer<uint32>' },
-    },
     // What the processor measures, sent to the editor.
     streams: {
       // The output's peak level per channel (left, right), in dBFS, held
