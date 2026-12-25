@@ -283,6 +283,29 @@ test('solo ends with the editor or a restored project, and is not saved', async 
   expect(await gainAt(plugin, 100)).toBeCloseTo(0, 1);
 });
 
+test('analyzer settings from a schema 1 project still restore into an open editor', async () => {
+  const plugin = await open();
+  const analyzer = {
+    analyzerMode: 'post',
+    analyzerFftSize: 'fft16384',
+    analyzerWindow: 'flatTop',
+    analyzerSmoothing: 'off',
+    analyzerSpeed: 'fast',
+    analyzerTilt: 3,
+    analyzerPeakHold: true,
+    showSpectrogram: true,
+  };
+  const component = new TextEncoder().encode(JSON.stringify({ version: 1, state: analyzer }));
+  await plugin.host.setState({ component, controller: new Uint8Array() });
+  await expect(plugin.getByRole('radio', { name: 'Post', exact: true })).toBeChecked();
+  await expect(
+    plugin.getByRole('togglebutton', { name: 'Spectrogram', exact: true }),
+  ).toBeChecked();
+
+  const saved = await plugin.host.getState();
+  expect(JSON.parse(new TextDecoder().decode(saved.component))).toMatchObject({ state: analyzer });
+});
+
 test('undo and redo in the editor change what the processor does', async () => {
   const plugin = await open();
   await plugin.getByRole('button', { name: 'Add band', exact: true }).click();

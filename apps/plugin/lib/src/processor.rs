@@ -49,7 +49,11 @@ impl Processor for PluginProcessor {
         };
         let bands = band_parameters(ctx.params);
         let settings = settings(ctx.params, ctx.state.solo_band, &bands);
-        analyzer.configure(analyzer::Settings::decode(ctx.resources.analyzer.get()));
+        analyzer.configure(if ctx.editors.open() {
+            analyzer::Settings::from_state(ctx.state)
+        } else {
+            None
+        });
         // What the EQ hears: the input after its gain, or as it is when bypassed.
         let pre_gain = if settings.bypass {
             1.0

@@ -1,5 +1,5 @@
 import type { PlotSamples, PlotSource, SpectrumFrame } from '@soundor/components';
-import { analyze, streams } from 'soundor:native';
+import { streams } from 'soundor:native';
 import { state } from 'soundor:state';
 
 import { FREQUENCY_MAX, FREQUENCY_MIN } from '../bands/catalog';
@@ -15,18 +15,6 @@ import { createStore } from '../utils/store';
 const SILENCE = -120;
 /** Frequency columns drawn across the plot, log-spaced, as the processor sends them. */
 export const SPECTROGRAM_COLUMNS = 192;
-/** The settings the processor measures with: a change is passed on to it. */
-const processorSettings = [
-  state.analyzerMode,
-  state.analyzerFftSize,
-  state.analyzerWindow,
-  state.analyzerSpeed,
-  state.analyzerSmoothing,
-  state.analyzerTilt,
-  state.analyzerPeakHold,
-  state.showSpectrogram,
-] as const;
-
 /** A source the plot reads, published as each frame comes: always new, if often the same object. */
 function channel<T>(initial: T) {
   const store = createStore(initial, () => false);
@@ -76,19 +64,15 @@ export function createAnalyzer() {
     setFrozen(value: boolean) {
       frozen = value;
     },
-    /**
-     * Asks the processor to analyze, and follows its spectra until the returned
-     * function is called. The controller ends the analysis as the editor closes.
-     */
+    /** Follows the processor's spectra until the returned function is called. */
     start() {
-      analyze();
-      const stops = processorSettings.map((field) => field.subscribe(() => analyze()));
       const latest = streams.spectrum.get();
       if (latest) show(latest);
-      stops.push(streams.spectrum.subscribe((spectrum) => show(spectrum)));
-      stops.push(streams.spectrogram.subscribe(showFrame));
+      const stopSpectrum = streams.spectrum.subscribe(show);
+      const stopSpectrogram = streams.spectrogram.subscribe(showFrame);
       return () => {
-        for (const stop of stops) stop();
+        stopSpectrum();
+        stopSpectrogram();
       };
     },
   };
