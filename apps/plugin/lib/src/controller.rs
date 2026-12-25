@@ -14,12 +14,6 @@ impl Controller for PluginController {
     type Local = ();
     type Shared = ();
 
-    /// Ends a solo as a project is restored under an open editor, which
-    /// keeps editor state as it is: it was for the bands from before.
-    fn restored(ctx: &mut TaskContext<'_, Self>, _report: &RestoreReport) {
-        ctx.state.solo_band.set(0);
-    }
-
     /// Stops the analyzer with the last editor. The editor cannot do it
     /// itself: a DAW closes it without running its cleanup.
     fn editor_closed(ctx: &mut TaskContext<'_, Self>, _editor: &Editor) {
