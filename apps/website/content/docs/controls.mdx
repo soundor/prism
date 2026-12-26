@@ -71,9 +71,11 @@ With several bands selected, it shows the values they share and **Mixed** for th
 
 ## Presets, undo and A/B
 
-The preset menu at the top holds the factory presets: Init, Vocal Presence, Kick Tighten, Gentle Master and Rumble Cleanup. The arrows on either side of the name step through all presets. A dot after the name means you have changed the preset. Loading one keeps your view settings and the global Bypass setting.
+The preset menu at the top holds 25 factory presets, including **Init** for a flat EQ with no bands. The arrows on either side of the name step through all presets. A dot after the name means you have changed the preset. Loading one keeps your view settings and the global Bypass setting.
 
-The save button beside it keeps your settings as a preset of your own. **Save as new preset…** asks for a name, **Save** updates the user preset you have loaded, and **Revert to saved** drops your changes. Factory presets are read-only. A preset holds the bands, the input and output gain and the [Auto Gain](#auto-gain) switch of the A/B side you are on. Your presets are listed under User in the menu. The plugin stores them as `.prism` files in `Documents/Soundor/Soundor Prism/Presets`; the web version stores them in your browser.
+Try **Speech Clarity** for a fixed curve, **Vocal De-ess** to tame loud sibilants, or **Drum Bus Punch** to combine a low shelf with a dynamic cut. For a [dynamic band](#dynamics), play a typical passage and adjust **Threshold** until the gain moves on the sounds you want to change.
+
+The save button beside the menu keeps your settings as a preset of your own. **Save as new preset…** asks for a name, **Save** updates the user preset you have loaded, and **Revert to saved** drops your changes. Factory presets are read-only. A preset holds the bands, the input and output gain and the [Auto Gain](#auto-gain) switch of the A/B side you are on. Your presets are listed under User in the menu. The plugin stores them as `.prism` files in `Documents/Soundor/Soundor Prism/Presets`; the web version stores them in your browser.
 
 The **preset browser**, opened by the button beside the save button, shows every preset with its EQ curve. Search by name, or pick **Factory**, **User** or **Favorites** on the left. Click a preset to see it; double-click it or press Enter to load it. Right-click one, or use the **…** button, to star, duplicate or export it, and to rename, overwrite or delete one of your own. Deleting and overwriting cannot be undone.
 
@@ -106,7 +108,7 @@ Boosting makes a sound louder and cutting makes it quieter, and louder tends to 
 
 It is separate from the output gain. **OUT** is yours to set, and Auto Gain never moves it: Auto Gain comes right after the EQ, and the output gain after that. Neither the **IN** nor the **OUT** gain changes what Auto Gain does.
 
-Your DAW can automate Auto Gain, as **Auto Gain** in the plugin's parameters, and the bands can be automated while it is on. Both glide, without clicks. It is saved with your project, in presets, and for A and B separately. It is off by default, in the factory presets, and in projects and presets saved before Prism had it.
+Your DAW can automate Auto Gain, as **Auto Gain** in the plugin's parameters, and the bands can be automated while it is on. Both glide, without clicks. It is saved with your project, in presets, and for A and B separately. It is off by default and in projects and presets saved before Prism had it. Some factory presets, including **Vocal Air** and **Mix Width**, turn it on.
 
 Auto Gain is an estimate, worked out from the EQ's response and not measured from your audio. It holds still while your settings do, so it leaves out what [dynamics](#dynamics) do to the gain, never pumps, and adds no latency. What it keeps equal is the power of pink noise from 20 Hz to 20 kHz, whose balance is roughly that of a full mix, so:
 

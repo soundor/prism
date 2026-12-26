@@ -185,7 +185,7 @@ test('the header browses factory presets, tracks edits, and supports undo and re
   await expect(preset).toHaveAccessibleName('Preset: Init, factory');
   await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
   await toolbar.getByRole('button', { name: 'Previous preset' }).click();
-  await expect(preset).toHaveAccessibleName('Preset: Rumble Cleanup, factory');
+  await expect(preset).toHaveAccessibleName('Preset: Talking Filter, factory');
   await toolbar.getByRole('button', { name: 'Next preset' }).click();
   await expect(preset).toHaveAccessibleName('Preset: Init, factory');
   await preset.click();

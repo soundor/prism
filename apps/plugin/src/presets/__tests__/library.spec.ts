@@ -147,3 +147,22 @@ test('a preset file has the .prism extension', () => {
   const { fileName } = presets.export({ source: 'factory', id: 'vocal-presence' });
   expect(fileName).toBe('Vocal Presence.prism');
 });
+
+test('factory presets recall dynamics and Auto Gain without carrying them into the next preset', () => {
+  presets.load({ source: 'factory', id: 'drum-bus-punch' });
+  expect(parameters.autoGain.get()).toBe(true);
+  expect(parameters.band1Dynamic.get()).toBe(true);
+  expect(parameters.band1Gain.get()).toBe(2.5);
+  expect(parameters.band1Range.get()).toBe(-3);
+  expect(parameters.band1Attack.get()).toBe(35);
+
+  presets.load({ source: 'factory', id: 'snare-crack' });
+  expect(parameters.autoGain.get()).toBe(false);
+  expect(parameters.band1Dynamic.get()).toBe(false);
+  expect(parameters.band3Dynamic.get()).toBe(true);
+  expect(parameters.band3Range.get()).toBe(3);
+
+  presets.load({ source: 'factory', id: 'init' });
+  expect(parameters.band3Active.get()).toBe(false);
+  expect(parameters.band3Dynamic.get()).toBe(false);
+});
