@@ -1,18 +1,15 @@
 import {
   audioFile,
   defineInput,
-  drums,
   guitar,
   impulse,
   microphone,
   oscillator,
   piano,
-  sine,
-  sweep,
   whiteNoise,
 } from '@soundor/web-runtime/input';
 
-import { synthLoop, type Channels } from './signals';
+import { drumLoop, pinkNoise, sineSweep, synthLoop, type Channels } from './signals';
 
 /**
  * A source that loops `render`'s samples, rendered once per sample rate and
@@ -45,16 +42,36 @@ function loop(id: string, label: string, render: (rate: number) => Channels) {
   });
 }
 
+/** A steady sine with a product-specific label. */
+function tone(frequency: number, label: string) {
+  return defineInput({
+    id: `prism-tone-${frequency}`,
+    label,
+    start({ context, destination }) {
+      const oscillator = new OscillatorNode(context, { type: 'sine', frequency });
+      const gain = new GainNode(context, { gain: 0.25 });
+      oscillator.connect(gain).connect(destination);
+      oscillator.start();
+      return () => {
+        oscillator.stop();
+        oscillator.disconnect();
+        gain.disconnect();
+      };
+    },
+  });
+}
+
 export default [
   piano(),
   guitar(),
-  drums(),
-  sine(),
-  whiteNoise(),
-  sweep(),
   impulse(),
+  whiteNoise(),
   oscillator(),
   audioFile(),
   microphone(),
   loop('prism-demo', 'Synth loop', synthLoop),
+  loop('prism-drums', 'Drum loop', drumLoop),
+  loop('prism-pink-noise', 'Pink noise', pinkNoise),
+  loop('prism-sweep', 'Sine sweep', sineSweep),
+  tone(1000, '1 kHz sine'),
 ];
