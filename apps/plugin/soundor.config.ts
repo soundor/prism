@@ -246,7 +246,10 @@ export default defineSoundorConfig({
     maxWidth: 2400,
     maxHeight: 1440,
   },
-  runtimes: [vst3Runtime(), webRuntime({ inputs: './web/inputs.ts' })],
+  runtimes: [
+    vst3Runtime(),
+    webRuntime({ inputs: './web/inputs.ts', defaultAudioInput: 'piano' }),
+  ],
   schema: {
     version: 2,
     parameterGroups: {

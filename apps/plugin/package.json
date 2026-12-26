@@ -24,23 +24,23 @@
   "dependencies": {
     "@soundor/components": "0.14.0",
     "@soundor/icons": "0.8.0",
-    "@soundor/react": "0.26.1",
-    "@soundor/vst3-runtime": "0.7.1",
-    "@soundor/web-runtime": "0.23.2",
+    "@soundor/react": "0.26.2",
+    "@soundor/vst3-runtime": "0.7.2",
+    "@soundor/web-runtime": "0.24.0",
     "react": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@soundor/config": "0.26.1",
-    "@soundor/testing-library": "0.26.1",
-    "@soundor/vitest": "0.26.1",
-    "@soundor/vitest-e2e": "0.26.1",
-    "@soundor/vst3-host": "0.3.7",
+    "@soundor/config": "0.26.2",
+    "@soundor/testing-library": "0.26.2",
+    "@soundor/vitest": "0.26.2",
+    "@soundor/vitest-e2e": "0.26.2",
+    "@soundor/vst3-host": "0.4.0",
     "@types/node": "24.19.5",
     "@types/react": "19.3.0",
-    "soundor": "0.26.1",
+    "soundor": "0.26.2",
     "typescript": "7.0.2",
     "vitest": "5.1.0",
-    "vitest-environment-soundor": "0.26.1"
+    "vitest-environment-soundor": "0.26.2"
   }
 }
