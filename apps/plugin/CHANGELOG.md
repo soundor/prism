@@ -8,6 +8,35 @@
 * The preset browser says beside the **Audition** switch what you hear, and that your edits are kept until you press **Load**.
 * A/B sides keep their own preset selections. Projects with legacy A/B snapshots and interrupted auditions are migrated on restore.
 
+## [0.3.0](https://github.com/soundor/prism/compare/v0.2.1...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* add 20 factory presets for static and dynamic EQ ([db6a95c](https://github.com/soundor/prism/commit/db6a95c7e174df721accf04cd3894b008370b0dc))
+* add a dark theme and a theme switch ([b62d982](https://github.com/soundor/prism/commit/b62d9826a1b2cec60ea36778a94255fe8979bbb6))
+* add Auto Gain ([ab711de](https://github.com/soundor/prism/commit/ab711de47b6d1b6bb91b274b08cb6ff06b598863))
+* add delta listening ([4fb66e1](https://github.com/soundor/prism/commit/4fb66e16becc7f43148e1fbc44d4d51c54272015))
+* add dynamic EQ ([c3eead2](https://github.com/soundor/prism/commit/c3eead245045a961dc6eb6b5c89de7939bef4f97))
+* add Soundor web runtime audio inputs ([0283850](https://github.com/soundor/prism/commit/02838505aa38d19c7e4344423519ea80f7c77a66))
+* browse, audition and organize presets ([9163920](https://github.com/soundor/prism/commit/9163920935b98d416705b3179f0f7f1be2c74208))
+* enable audition by default in the preset browser ([2228261](https://github.com/soundor/prism/commit/2228261ecca3afee0581752c5b9f73ca07cb1eb9))
+* export and import presets ([0b96b63](https://github.com/soundor/prism/commit/0b96b6375ede378aab8c6fb81057d0ca20e3013a))
+* hold the spectrogram still when playback stops ([98b9a3f](https://github.com/soundor/prism/commit/98b9a3f8e307bd39eb8235851806751523648d9d))
+* join the preset menu and arrows in one header control ([7bbfd20](https://github.com/soundor/prism/commit/7bbfd2052b29f23d0c5c4b3eb592afd1faafc45f))
+* make band solo temporary ([91ef4e6](https://github.com/soundor/prism/commit/91ef4e63a7c19a968b73f1cac5bf60407f0f6c85))
+* save presets as .prism files ([eeeb10b](https://github.com/soundor/prism/commit/eeeb10b00ea26b87f494712fc0a293d7f5838288))
+* save your own presets from the header ([8437c69](https://github.com/soundor/prism/commit/8437c692bc0533fbd873576ea33780cdbb7216f7))
+* show auditions in other windows and what is heard in the browser ([7572f73](https://github.com/soundor/prism/commit/7572f73b6f8a704972dff7136cb596e36f404c7a))
+
+
+### Bug Fixes
+
+* let Soundor reset band solo on project restore ([eff8c7b](https://github.com/soundor/prism/commit/eff8c7b6e69cb21a35269626d5ef67636850aa9a))
+* restore Prism's own web audio inputs ([c0a087f](https://github.com/soundor/prism/commit/c0a087f5d7fa26f4766de81ec9cf9a2c2b93155c))
+* stop the analyzer when the plugin window closes ([534a701](https://github.com/soundor/prism/commit/534a701a58ac1839eec513b8bde0b6f4c712bfea))
+* use piano as the first web audio input ([eb7ffbc](https://github.com/soundor/prism/commit/eb7ffbcb72169c496cae3580e2cbe97fa34e8bff))
+
 ## [0.2.1](https://github.com/soundor/prism/compare/v0.2.0...v0.2.1) (2026-12-05)
 
 
