@@ -2,17 +2,15 @@ import { createFileRoute } from '@tanstack/react-router';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 
 import { layoutOptions } from '../layout-options';
+import { pageMeta } from '../page-meta';
 
 export const Route = createFileRoute('/demo')({
   head: () => ({
-    meta: [
-      { title: 'Demo | Soundor Prism' },
-      {
-        name: 'description',
-        content:
-          'Soundor Prism, playable in your browser: add bands, pick presets, play test signals.',
-      },
-    ],
+    meta: pageMeta(
+      '/demo',
+      'Demo | Soundor Prism',
+      'Soundor Prism, playable in your browser: shape dynamic bands, audition presets, and play instruments, test signals or your own audio.',
+    ),
   }),
   component: Demo,
 });

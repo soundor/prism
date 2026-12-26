@@ -18,18 +18,16 @@ import {
 } from '../components/home-sections';
 import { SiteFooter } from '../components/site-footer';
 import { layoutOptions } from '../layout-options';
+import { pageMeta } from '../page-meta';
 import { released, version } from '../release';
 
 export const Route = createFileRoute('/')({
   head: () => ({
-    meta: [
-      { title: 'Soundor Prism | Free 24-band dynamic parametric EQ' },
-      {
-        name: 'description',
-        content:
-          'Try Soundor Prism in your browser. Shape up to 24 bands with dynamic EQ, audition presets and hear your edits with Delta listening. Download the VST3 for Linux or Windows.',
-      },
-    ],
+    meta: pageMeta(
+      '/',
+      'Soundor Prism | Free 24-band dynamic parametric EQ',
+      'Try Soundor Prism in your browser. Shape up to 24 bands with dynamic EQ, audition presets and hear your edits with Delta listening. Download the VST3 for Linux or Windows.',
+    ),
   }),
   component: Home,
 });
