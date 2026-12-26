@@ -3,37 +3,69 @@
   <img alt="Soundor Prism" src="assets/brand/svg/soundor-prism-logo.svg" height="64">
 </picture>
 
-A parametric equalizer with up to 24 bands and a real-time spectrum analyzer:
-shape the sound directly on the response graph, and see what it does to the
-signal. Built with [Soundor](https://soundor.dev).
+A free, open-source dynamic equalizer with up to 24 bands and a real-time
+spectrum analyzer. Shape the sound directly on the response graph, let bands
+react to its level, and hear exactly what the EQ changes. Built with
+[Soundor](https://soundor.dev).
 
 [Website](https://prism.soundor.dev) · [Try it in the browser](https://prism.soundor.dev/demo) · [Download](https://github.com/soundor/prism/releases/latest)
 
 [![Verify](https://github.com/soundor/prism/actions/workflows/verify.yml/badge.svg)](https://github.com/soundor/prism/actions/workflows/verify.yml)
 
-![Soundor Prism's interface: an EQ curve with five numbered bands over a live spectrum, a band inspector below, and input and output meters.](preview.webp)
+![Soundor Prism's interface: an EQ curve with five numbered bands over a live spectrum, a dynamic bell cutting at 240 Hz with its range shaded, a band inspector with dynamics controls below, and input and output meters.](preview.webp)
 
 ## Features
 
+### Equalizer
+
 - **Up to 24 bands.** Bell, low and high shelf, low and high cut (6 to
-  48 dB/oct), notch, and band pass, from 10 Hz to 30 kHz.
+  48 dB/oct), notch, and band pass, from 10 Hz to 30 kHz, with up to ±30 dB of
+  gain.
+- **Dynamic EQ.** Bells and shelves can move their gain with the level of the
+  sound, each with its own range, threshold, ratio, attack, and release. A live
+  meter and the moving curve show what they do, with no added latency.
 - **Stereo, left, right, mid, or side.** Each band processes the channel you
-  choose, with per-band bypass and solo.
-- **Dynamic bands.** Bells and shelves whose gain moves with the level of the
-  sound, with range, threshold, ratio, attack, and release for each band.
-- **Edit on the graph.** Add, drag, and shape bands on the response graph,
-  select several with a rectangle and move them together, or fine-tune them in
-  the inspector below it.
-- **Spectrum analysis.** A pre- and post-EQ spectrum analyzer with freeze and
-  settings, a spectrogram, a pitch keyboard, and a phase view.
-- **Presets, undo, and A/B.** Factory presets and your own, with a browser to
-  search, star and audition them; undo and redo for every edit; and two setups
-  to compare, saved with your project.
-- **Input, output, and metering.** Input and output gain, Auto Gain to make up
-  for the level the EQ adds or removes, a global bypass, delta listening to hear
-  only what the EQ changes, and output meters with clip indicators.
+  choose.
+- **Edit on the graph.** Double-click to add a band, drag to shape it, and
+  scroll to change its Q. Select several to move them together, or fine-tune
+  them in the inspector.
+
+### Listen and compare
+
+- **Delta listening.** Hear only what the EQ changes, or only what one soloed
+  band changes.
+- **Solo and bypass.** Solo a band to hear the part of the spectrum it shapes,
+  and bypass one band or the whole EQ.
+- **Auto Gain.** Makes up for the level the EQ curve adds or removes, so you
+  can judge the tone rather than the loudness.
+- **A/B and undo.** Two separate setups to compare, both saved with your
+  project, and undo and redo for every edit.
+
+### Presets
+
+- **25 factory presets.** Static and dynamic starting points for vocals, drums,
+  bass, guitar, piano, mixes, and masters.
+- **Your own presets.** Save them, star favorites, and share them as `.prism`
+  files.
+- **Preset browser.** Search presets, see their curves, and audition them
+  without touching your current settings.
+
+### Analyze
+
+- **Spectrum analyzer.** Pre- and post-EQ spectra with freeze, peak hold, and
+  adjustable FFT size, window, smoothing, response, tilt, and floor.
+- **More views.** A spectrogram, a pitch keyboard to match bands to notes, and
+  the phase response.
+- **Metering.** Input and output gain, and output peak meters with clip
+  indicators.
+
+### Interface
+
+- **Light and dark themes.** Prism remembers your choice in every project.
 - **One scalable layout.** A 1200 × 720 editor, scaled as a whole from 75 % to
   200 %.
+- **Keyboard control.** Move, delete, and open the actions of a band without a
+  mouse.
 
 ## Getting Started
 
@@ -61,11 +93,14 @@ repository's release workflow built it.
 ### Try it in the browser
 
 Open [prism.soundor.dev/demo](https://prism.soundor.dev/demo), press **Play**
-for the included synth loop, and double-click the graph to add a band.
+for the piano, and double-click the graph to add a band. The host's settings
+have other sources to try, including a drum loop, a guitar, pink noise, a sine
+sweep, your own audio file, and your microphone.
 
 ## Documentation
 
-The user guide, controls, analyzer, and keyboard shortcuts are at
+The user guide, with every control, dynamics, presets, the analyzer, and
+keyboard shortcuts, is at
 [prism.soundor.dev/docs](https://prism.soundor.dev/docs).
 
 ## Development
