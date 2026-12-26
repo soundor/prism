@@ -62,7 +62,7 @@ test('search narrows the list and says where else there are matches', async () =
   await user.click(screen.getByRole('textinput', { name: 'Search presets' }));
   await user.keyboard('zzz');
   await user.click(button('Clear search'));
-  expect(within(list()).getAllByRole('option')).toHaveLength(5);
+  expect(within(list()).getAllByRole('option')).toHaveLength(25);
 });
 
 test('library tabs only highlight presets the user selected', async () => {
@@ -121,7 +121,7 @@ test('duplicates, renames and deletes a preset, whose star follows it', async ()
   await waitFor(() => expect(presets.list().some((p) => p.ref.source === 'user')).toBe(false));
   await waitFor(async () => expect(await storage.get('favoritePresets')).toEqual([]));
   // The one before it.
-  expect(screen.getByRole('image', { name: 'EQ curve of Rumble Cleanup' })).toBeTruthy();
+  expect(screen.getByRole('image', { name: 'EQ curve of Talking Filter' })).toBeTruthy();
 });
 
 test("a rename cannot take another preset's name", async () => {

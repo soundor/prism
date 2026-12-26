@@ -14,8 +14,8 @@ const open = (env?: Record<string, string>) =>
   launchPlugin({ sampleRate: 48_000, blockSize: 512, ...(env && { env }) });
 
 /** What the plugin does to a sine at `frequency`, in dB, once settled. */
-async function gainAt(plugin: Plugin, frequency: number) {
-  const input = sine(frequency, { seconds: 0.5, amplitude: 0.25 });
+async function gainAt(plugin: Plugin, frequency: number, amplitude = 0.25) {
+  const input = sine(frequency, { seconds: 0.5, amplitude });
   const { outputs } = await plugin.host.process({ inputs: [[input, input]] });
   const settled = (samples: Float32Array) => samples.subarray(samples.length / 2);
   return 20 * Math.log10(rms(settled(outputs[0]![0]!)) / rms(settled(input)));
@@ -92,7 +92,8 @@ test('global bypass in the editor passes the audio through untouched', async () 
 
 test('a factory preset picked in the editor reaches the processor', async () => {
   const plugin = await open();
-  await plugin.getByRole('button', { name: 'Previous preset', exact: true }).click();
+  await plugin.getByRole('button', { name: 'Preset: Init, factory', exact: true }).click();
+  await plugin.getByRole('menuitem', { name: 'Rumble Cleanup', exact: true }).click();
   await expect(
     plugin.getByRole('button', { name: 'Preset: Rumble Cleanup, factory', exact: true }),
   ).toBeVisible();
@@ -101,6 +102,16 @@ test('a factory preset picked in the editor reaches the processor', async () => 
   // leaves 1 kHz alone.
   expect(await gainAt(plugin, 20)).toBeLessThan(-40);
   expect(Math.abs(await gainAt(plugin, 1000))).toBeLessThan(0.2);
+});
+
+test('Vocal De-ess leaves quiet tones alone and limits the cut on loud ones', async () => {
+  const plugin = await open();
+  await plugin.getByRole('button', { name: 'Preset: Init, factory', exact: true }).click();
+  await plugin.getByRole('menuitem', { name: 'Vocal De-ess', exact: true }).click();
+  await expect(plugin.parameter('Band 1 dynamics')).toHaveNormalizedValue(1);
+  // At 6.8 kHz the detector sees the tone itself. The threshold is −30 dBFS.
+  expect(await gainAt(plugin, 6800, 0.01)).toBeCloseTo(0, 1);
+  expect(await gainAt(plugin, 6800, 0.25)).toBeCloseTo(-6, 1);
 });
 
 test('audition changes only playback, ends on editor close, and is absent from saved state', async () => {
@@ -258,7 +269,7 @@ test('a preset is exported to the file the user chooses', async () => {
       const text = await readFile(path, 'utf8').catch(() => '');
       return text && (JSON.parse(text) as { name: string }).name;
     })
-    .toBe('Rumble Cleanup');
+    .toBe('Talking Filter');
 });
 
 // On Windows the presets folder cannot be moved away from the user's own.

@@ -343,9 +343,9 @@ export default defineSoundorConfig({
     },
   },
   userPresets: { extension: PRESET_EXTENSION },
-  presets: factoryPresets.map(({ id, name, bands }) => ({
+  presets: factoryPresets.map(({ id, name, bands, autoGain = false }) => ({
     id,
     name,
-    parameters: presetParameters(bands),
+    parameters: { ...presetParameters(bands), autoGain },
   })),
 });

@@ -12,7 +12,7 @@ test('the arrows step through the factory presets and around their ends', async 
   await render(<App />);
   expect(field('Preset: Init, factory')).toBeTruthy();
   await user.click(field('Previous preset'));
-  expect(field('Preset: Rumble Cleanup, factory')).toBeTruthy();
+  expect(field('Preset: Talking Filter, factory')).toBeTruthy();
   await user.click(field('Next preset'));
   expect(field('Preset: Init, factory')).toBeTruthy();
 });
