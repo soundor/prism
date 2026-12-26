@@ -104,7 +104,6 @@ const placed = (i: number): React.CSSProperties => {
 export function Gallery() {
   const [index, setIndex] = useState(START);
   const swiper = useRef<SwiperClass | null>(null);
-  const row = useRef<HTMLDivElement>(null);
   /** What holds the slideshow still, `view` being any scroll; it plays when nothing does. */
   const held = useRef({ view: true, hover: false, focus: false });
   /** False for a visitor who asked for less motion: it never plays. */
@@ -136,15 +135,6 @@ export function Gallery() {
   }, []);
 
   if (shots.length === 0) return null;
-
-  /** Keeps the current shot's label in view in the phone's scrolling row. */
-  const reveal = (i: number) => {
-    const list = row.current;
-    const button = list?.children[i] as HTMLElement | undefined;
-    if (list && button && list.scrollWidth > list.clientWidth) {
-      list.scrollTo({ left: button.offsetLeft - list.offsetLeft - 16, behavior: 'smooth' });
-    }
-  };
 
   return (
     <div
@@ -179,7 +169,6 @@ export function Gallery() {
           className="swiper-3d overflow-visible!"
           onSwiper={(instance) => {
             swiper.current = instance;
-            reveal(START);
             if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
               moves.current = false;
               instance.params.speed = 0;
@@ -190,7 +179,6 @@ export function Gallery() {
           onAutoplayResume={sync}
           onActiveIndexChange={(instance) => {
             setIndex(instance.activeIndex);
-            reveal(instance.activeIndex);
           }}
         >
           {shots.map((shot, i) => (
@@ -223,10 +211,9 @@ export function Gallery() {
         </Swiper>
       </div>
       <div
-        ref={row}
         role="group"
         aria-label="Choose a screenshot"
-        className="mx-auto mt-6 flex max-w-6xl snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-1 sm:grid sm:w-[86%] sm:grid-cols-5 sm:items-start sm:gap-3 sm:overflow-visible sm:px-0"
+        className="mx-auto mt-6 grid max-w-6xl grid-cols-3 gap-2 px-3 sm:w-[86%] sm:grid-cols-6 sm:items-start sm:gap-3 sm:px-0"
       >
         {shots.map((item, i) => (
           <button
@@ -234,13 +221,13 @@ export function Gallery() {
             type="button"
             aria-pressed={i === index}
             onClick={() => swiper.current?.slideTo(i)}
-            className="group/shot relative shrink-0 cursor-pointer snap-start overflow-hidden rounded-full border px-3 py-1.5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none aria-pressed:border-fd-primary aria-pressed:bg-fd-primary aria-pressed:text-fd-primary-foreground sm:overflow-visible sm:rounded-xl sm:border-0 sm:p-0 sm:text-left sm:aria-pressed:bg-transparent sm:aria-pressed:text-fd-foreground"
+            className="group/shot relative cursor-pointer rounded-full border px-1 py-2 text-xs lg:text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none aria-pressed:border-fd-primary aria-pressed:bg-fd-primary aria-pressed:text-fd-primary-foreground sm:overflow-visible sm:rounded-xl sm:border-0 sm:p-0 sm:text-left sm:aria-pressed:bg-transparent sm:aria-pressed:text-fd-foreground"
           >
             <span className="relative mb-2 hidden overflow-hidden rounded-lg ring-1 ring-fd-foreground/10 group-aria-pressed/shot:ring-2 group-aria-pressed/shot:ring-fd-primary sm:block">
               <img
                 src={item.full.src}
                 srcSet={item.full.srcSet}
-                sizes="(min-width: 640px) 16vw, 1px"
+                sizes="(min-width: 640px) 14vw, 1px"
                 alt=""
                 loading="lazy"
                 width={2300}
@@ -248,8 +235,7 @@ export function Gallery() {
                 className="aspect-[5/3] w-full object-cover opacity-70 transition-opacity group-hover/shot:opacity-100 group-aria-pressed/shot:opacity-100"
               />
             </span>
-            {/* One line, whichever is active, so the row never changes height. */}
-            <span className="block truncate">{item.title}</span>
+            {item.title}
           </button>
         ))}
       </div>

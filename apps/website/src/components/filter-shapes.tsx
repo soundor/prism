@@ -25,7 +25,9 @@ export interface Shape {
   readonly use: string;
 }
 
-function coefficients({ kind, frequency, gain = 0, q }: Shape) {
+type Filter = Pick<Shape, 'kind' | 'frequency' | 'gain' | 'q' | 'stages'>;
+
+function coefficients({ kind, frequency, gain = 0, q }: Filter) {
   const w0 = (2 * Math.PI * frequency) / RATE;
   const cos = Math.cos(w0);
   const alpha = Math.sin(w0) / (2 * q);
@@ -64,7 +66,7 @@ function coefficients({ kind, frequency, gain = 0, q }: Shape) {
 }
 
 /** The shape's gain at `frequency`, in dB. */
-function response(shape: Shape, frequency: number) {
+export function response(shape: Filter, frequency: number) {
   const [b0, b1, b2, a0, a1, a2] = coefficients(shape);
   const w = (2 * Math.PI * frequency) / RATE;
   const part = (c0: number, c1: number, c2: number) => {
