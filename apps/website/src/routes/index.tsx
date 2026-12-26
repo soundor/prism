@@ -1,16 +1,38 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { AudioWaveform } from 'lucide-react';
 
+import { factoryPresets } from '../../../plugin/factory-presets';
 import { Downloads } from '../components/downloads';
+import { DynamicEQ } from '../components/dynamic-eq';
 import { Gallery } from '../components/gallery';
 import { HeroActions } from '../components/hero-actions';
-import { Bands, Docs, Graph, MorePlugins, Questions, TryIt } from '../components/home-sections';
+import { HeroCurve } from '../components/hero-curve';
+import {
+  Bands,
+  Docs,
+  Graph,
+  Listening,
+  MorePlugins,
+  Questions,
+  TryIt,
+} from '../components/home-sections';
 import { SiteFooter } from '../components/site-footer';
-import { layoutOptions, soundor } from '../layout-options';
+import { layoutOptions } from '../layout-options';
 import { released, version } from '../release';
 
-export const Route = createFileRoute('/')({ component: Home });
+export const Route = createFileRoute('/')({
+  head: () => ({
+    meta: [
+      { title: 'Soundor Prism | Free 24-band dynamic parametric EQ' },
+      {
+        name: 'description',
+        content:
+          'Try Soundor Prism in your browser. Shape up to 24 bands with dynamic EQ, audition presets and hear your edits with Delta listening. Download the VST3 for Linux or Windows.',
+      },
+    ],
+  }),
+  component: Home,
+});
 
 function Home() {
   return (
@@ -21,26 +43,21 @@ function Home() {
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] [background-image:linear-gradient(to_right,var(--color-fd-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-fd-border)_1px,transparent_1px)] [background-size:48px_48px] opacity-60 [mask-image:radial-gradient(ellipse_60%_55%_at_50%_0%,black,transparent)]"
           />
+          <HeroCurve />
+          <HeroCurve right />
           <section
             aria-labelledby="hero-heading"
-            className="mx-auto flex max-w-6xl flex-col items-center px-6 pt-14 pb-10 text-center sm:pt-28 sm:pb-14"
+            className="mx-auto flex max-w-2xl flex-col items-center px-4 py-10 text-center sm:pt-16 sm:pb-12"
           >
-            <a
-              href={`${soundor}/`}
-              className="mb-6 inline-flex items-center gap-2 rounded-full border bg-fd-card/80 px-3 py-1 text-xs text-fd-muted-foreground backdrop-blur hover:text-fd-foreground"
-            >
-              <AudioWaveform aria-hidden className="size-3.5" />
-              Built with Soundor · VST3 and the web
-            </a>
             <h1
               id="hero-heading"
-              className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl"
+              className="text-[clamp(2.5rem,12vw,3rem)] leading-none font-semibold tracking-[-0.055em] sm:text-7xl"
             >
-              Soundor Prism, a parametric equalizer
+              Soundor Prism
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-balance text-fd-muted-foreground">
-              Up to 24 bands, shaped right on the response graph, with a spectrum analyzer behind
-              the curves.
+            <p className="mt-4 max-w-xl text-lg text-balance text-fd-muted-foreground sm:text-xl">
+              A free 24-band dynamic EQ with a live spectrum analyzer, Delta listening and{' '}
+              {factoryPresets.length} factory presets.
             </p>
             <HeroActions />
           </section>
@@ -51,6 +68,8 @@ function Home() {
         </section>
         <div className="mx-auto max-w-6xl px-6">
           <div className="mx-auto max-w-[960px]">
+            <DynamicEQ />
+            <Listening />
             <TryIt />
           </div>
           <section
@@ -58,14 +77,13 @@ function Home() {
             aria-labelledby="download-heading"
             className="mx-auto max-w-3xl scroll-mt-20 pb-16 text-center sm:pb-24"
           >
-            <p className="mb-2 font-mono text-xs tracking-wider text-fd-primary uppercase">
-              Download
-            </p>
             <h2 id="download-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
-              {released ? `Soundor Prism ${version}` : 'Soundor Prism'}
+              Download Soundor Prism{released && ` ${version}`}
             </h2>
             <p className="mt-2 mb-8 text-fd-muted-foreground">
-              A VST3 equalizer for Linux and Windows.
+              VST3 for 64-bit Linux and Windows.{' '}
+              {version === '0.2.1' &&
+                'Dynamic EQ, Delta listening, Auto Gain and the new preset browser are available in the web demo ahead of the next VST3 release.'}
             </p>
             <Downloads centered />
           </section>

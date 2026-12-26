@@ -9,23 +9,29 @@ import {
   Code,
   ExternalLink,
   FileAudio,
+  Headphones,
   History,
   KeyboardMusic,
+  Library,
   ListChecks,
-  Play,
   MousePointer2,
   MousePointerClick,
   Move,
+  Play,
   Radar,
-  SlidersHorizontal,
+  Scale,
   ShieldCheck,
+  SlidersHorizontal,
+  Split,
   SquareDashedMousePointer,
+  SunMoon,
   Undo2,
   Waves,
   WavesLadder,
 } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
+import { factoryPresets } from '../../../plugin/factory-presets';
 import { soundor } from '../layout-options';
 import { Curve, groups } from './filter-shapes';
 
@@ -61,6 +67,57 @@ function Block({
         <p className="mt-2 text-balance text-fd-muted-foreground">{lead}</p>
       </div>
       {children}
+    </section>
+  );
+}
+
+const comparisons = [
+  {
+    icon: <Headphones />,
+    title: 'Delta listening',
+    text: 'Hear only what the EQ changes. Turn on Solo with Delta to isolate one band. Both switch off when you close the editor.',
+    hash: 'delta-listening',
+  },
+  {
+    icon: <Scale />,
+    title: 'Auto Gain',
+    text: 'Compare tones at similar levels. Auto Gain estimates the level change from the static curve and leaves dynamics alone.',
+    hash: 'auto-gain',
+  },
+  {
+    icon: <Split />,
+    title: 'A/B comparison',
+    text: 'Copy your settings to B and try a different approach. Both sides keep their edits and preset names with the project.',
+    hash: 'presets-undo-and-ab',
+  },
+];
+
+export function Listening() {
+  return (
+    <section aria-labelledby="listening" className="pb-16 sm:pb-24">
+      <h2 id="listening" className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+        Hear what changed
+      </h2>
+      <div className="grid gap-6 sm:grid-cols-3 sm:gap-8">
+        {comparisons.map(({ icon, title, text, hash }) => (
+          <div key={title}>
+            <h3 className="flex items-center gap-2 font-medium">
+              <span aria-hidden className="[&>svg]:size-5">
+                {icon}
+              </span>
+              <Link
+                to="/docs/$/"
+                params={{ _splat: 'controls' }}
+                hash={hash}
+                className="underline decoration-fd-muted-foreground/50 underline-offset-4 hover:decoration-current"
+              >
+                {title}
+              </Link>
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">{text}</p>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -114,8 +171,8 @@ const gestures = [
   { icon: <Move />, title: 'Drag to shape', text: 'Frequency across, gain up and down.' },
   {
     icon: <MousePointer2 />,
-    title: 'Scroll to narrow',
-    text: 'Q, wider or narrower; Shift for fine steps.',
+    title: 'Adjust bandwidth',
+    text: 'Scroll over a marker to change Q. Hold Shift for fine steps.',
   },
   {
     icon: <SquareDashedMousePointer />,
@@ -125,18 +182,22 @@ const gestures = [
   {
     icon: <ListChecks />,
     title: 'Right-click for more',
-    text: 'Bypass, solo, type, duplicate, delete.',
+    text: 'Solo or bypass a band, change its shape or turn on dynamics.',
   },
   {
     icon: <Undo2 />,
-    title: 'Undo and A/B',
-    text: 'Every edit undoes, and A and B keep two setups.',
+    title: 'Undo and redo',
+    text: 'Undo a whole drag in one step, even when moving several bands.',
   },
 ];
 
 const views = [
   { icon: <Waves />, title: 'Spectrum', text: 'Before the EQ as a line, after it as a fill.' },
-  { icon: <WavesLadder />, title: 'Spectrogram', text: 'The last four seconds of the output.' },
+  {
+    icon: <WavesLadder />,
+    title: 'Spectrogram',
+    text: 'See the last four seconds of output, held in place when playback stops.',
+  },
   { icon: <KeyboardMusic />, title: 'Pitch keyboard', text: 'A piano along the frequency axis.' },
   { icon: <Radar />, title: 'Phase', text: 'The combined phase of your filters.' },
 ];
@@ -153,12 +214,18 @@ export function Graph() {
           <Card key={title} className={row} icon={icon} title={title} description={text} />
         ))}
       </Cards>
-      <h3 className="mt-10 mb-4 text-sm font-medium text-fd-muted-foreground">Behind the curves</h3>
+      <h3 className="mt-10 mb-4 text-sm font-medium text-fd-muted-foreground">Views and themes</h3>
       <Cards className="sm:grid-cols-2 lg:grid-cols-4">
         {views.map(({ icon, title, text }) => (
           <Card key={title} className={row} icon={icon} title={title} description={text} />
         ))}
       </Cards>
+      <Card
+        className={`mt-3 ${row}`}
+        icon={<SunMoon />}
+        title="Light and dark themes"
+        description="Use the sun and moon switch at the top right of the editor. Prism remembers your choice across projects."
+      />
     </Block>
   );
 }
@@ -202,7 +269,7 @@ export function Docs() {
           icon={<SlidersHorizontal />}
           title="Controls"
           href="/docs/controls"
-          description="Bands, the inspector, presets, A/B and keys."
+          description="Bands, dynamics, presets, Delta and Auto Gain."
         />
         <Card
           className={row}
@@ -337,9 +404,15 @@ export function MorePlugins() {
 }
 
 const demoPoints = [
-  { icon: <MousePointerClick />, text: 'Add and drag bands right on the graph' },
-  { icon: <FileAudio />, text: 'Play test signals, an audio file or your microphone' },
-  { icon: <ShieldCheck />, text: 'Nothing is uploaded: your audio stays on your device' },
+  { icon: <Library />, text: 'Search by name, preview the curve and star your favorites.' },
+  {
+    icon: <FileAudio />,
+    text: 'Save your own presets and share them as .prism files. Import them in the plugin or the demo.',
+  },
+  {
+    icon: <ShieldCheck />,
+    text: 'Try a loop, a local file or your microphone. Your audio stays on your device.',
+  },
 ];
 
 /**
@@ -355,10 +428,12 @@ export function TryIt() {
             id="try-it"
             className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
           >
-            Try it in your browser
+            Audition {factoryPresets.length} factory presets
           </h2>
           <p className="mt-2 text-balance text-fd-muted-foreground">
-            The same Prism as the plugin, running on this site. No download, no sign-up.
+            Play the drum loop in the demo and select <strong>Drum Bus Punch</strong> in the preset
+            browser. You’ll hear it right away. Choose <strong>Load</strong> to keep it or{' '}
+            <strong>Cancel</strong> to return to your edits.
           </p>
           <Link
             to="/demo/"

@@ -54,13 +54,20 @@ interface Shot {
 }
 
 // In the order the gallery shows them; it opens on the middle one, the
-// response graph, with a shot either side.
+// dynamic band, with a shot either side.
 const shots: Shot[] = [
   {
     id: 'phase',
     title: 'Phase',
     alt: 'The graph showing the combined phase of the Vocal Presence bands.',
     setup: (page) => page.getByRole('radio', { name: 'Phase', exact: true }).click(),
+  },
+  {
+    id: 'keyboard',
+    title: 'Pitch keyboard',
+    alt: 'A piano keyboard along the bottom of the graph, under the spectrum of a synth loop.',
+    input: 'Synth loop',
+    setup: (page) => page.getByRole('button', { name: 'Pitch keyboard' }).click(),
   },
   {
     id: 'spectrogram',
@@ -73,38 +80,39 @@ const shots: Shot[] = [
     },
   },
   {
-    id: 'graph',
-    title: 'Response graph',
-    alt: 'Prism with the Vocal Presence preset: five bands on the response graph over the spectrum of pink noise, band 3 selected in the inspector.',
-  },
-  {
-    id: 'keyboard',
-    title: 'Pitch keyboard',
-    alt: 'A piano keyboard along the bottom of the graph, under the spectrum of a synth loop.',
-    input: 'Synth loop',
-    setup: (page) => page.getByRole('button', { name: 'Pitch keyboard' }).click(),
+    id: 'dynamics',
+    title: 'Dynamic EQ',
+    alt: 'A dynamic bell cutting at 240 Hz. The shaded area shows its range and the dashed line shows the EQ without dynamics.',
+    setup: async (page) => {
+      await page.getByRole('slider', { name: /^Band 2,/ }).click();
+      await page.getByLabel('Dynamics', { exact: true }).click();
+      // Put the threshold below the noise in this band so the cut is visible.
+      await page.getByRole('slider', { name: 'Threshold', exact: true }).dblclick();
+      const entry = page.locator('input:focus');
+      await entry.fill('-30');
+      await entry.press('Enter');
+      await page.getByRole('button', { name: 'Auto Gain', exact: true }).click();
+    },
+    detail: (page) => graphDetail(page, 2),
   },
   {
     id: 'presets',
-    title: 'Factory presets',
-    alt: 'The preset menu open over the graph, listing the factory presets.',
+    title: 'Preset browser',
+    alt: 'The preset browser previewing Vocal Air while Vocal Presence stays loaded.',
     setup: async (page) => {
-      await page.getByRole('button', { name: /^Preset:/ }).click();
-      await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Open preset browser' }).click();
+      await page.getByRole('option', { name: 'Vocal Air', exact: true }).click();
     },
-    detail: async (page, editor) => {
-      const menu = await page.getByRole('menu', { name: 'Presets', exact: true }).boundingBox();
-      const button = await page.getByRole('button', { name: /^Preset:/ }).boundingBox();
-      const top = Math.min(menu!.y, button!.y) - 12;
-      const height = Math.max(menu!.y + menu!.height, button!.y + button!.height) + 12 - top;
-      return around(
-        editor,
-        {
-          x: button!.x + button!.width / 2,
-          y: top + height / 2,
-        },
-        Math.max(height, menu!.width * 0.75) * 1.5,
-      );
+    detail: async (_, editor) =>
+      around(editor, { x: editor.width / 2, y: editor.height / 2 }, editor.height),
+  },
+  {
+    id: 'delta',
+    title: 'Delta listening',
+    alt: 'Delta and Solo isolate the change made by band 3. The post-EQ spectrum shows the difference around 3.1 kHz.',
+    setup: async (page) => {
+      await page.getByRole('button', { name: 'Delta Listening', exact: true }).click();
+      await page.getByLabel('Solo band', { exact: true }).click();
     },
   },
 ];
@@ -123,9 +131,11 @@ function around(bounds: Box, focus: { x: number; y: number }, height: number): B
 }
 
 /** The graph's full height, across from the selected band. */
-async function graphDetail(page: Page) {
+async function graphDetail(page: Page, number: number) {
   const graph = (await page.getByRole('group', { name: 'Equalizer graph' }).boundingBox())!;
-  const band = (await page.getByRole('slider', { name: /^Band 3,/ }).boundingBox())!;
+  const band = (await page
+    .getByRole('slider', { name: new RegExp(`^Band ${number},`) })
+    .boundingBox())!;
   return around(graph, { x: band.x + band.width / 2, y: graph.y + graph.height / 2 }, graph.height);
 }
 
@@ -214,6 +224,8 @@ async function take(shot: Shot, scale: number): Promise<Record<'full' | 'detail'
         .soundor-frame, .soundor-viewport, .sd-surface { border-radius: 0 !important; box-shadow: none !important; }`,
     });
 
+    await page.getByRole('radio', { name: 'Dark theme', exact: true }).click();
+
     // Vocal Presence over a source, analyzed at 3 dB/oct so pink noise reads
     // flat and the post trace follows the curve, band 3 selected.
     const settings = page.getByRole('button', { name: 'Host settings' });
@@ -249,7 +261,7 @@ async function take(shot: Shot, scale: number): Promise<Record<'full' | 'detail'
         `the editor is ${editor.width} px wide at ${editor.x}, ${editor.y}, not ${EDITOR_WIDTH} at 0, 0`,
       );
     }
-    const detail = await (shot.detail ?? graphDetail)(page, editor);
+    const detail = shot.detail ? await shot.detail(page, editor) : await graphDetail(page, 3);
     const encode = (png: Buffer) =>
       page.evaluate(async (data) => {
         const bitmap = await createImageBitmap(
