@@ -15,11 +15,14 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Soundor Prism: a 24-band parametric equalizer' },
+      { title: 'Soundor Prism: a 24-band dynamic equalizer' },
       {
         name: 'description',
-        content: 'Soundor Prism is a 24-band parametric equalizer for VST3 hosts and the browser.',
+        content:
+          'Soundor Prism is a free 24-band dynamic EQ for Linux and Windows. Try it in your browser, then download the VST3.',
       },
+      { property: 'og:site_name', content: 'Soundor Prism' },
+      { property: 'og:type', content: 'website' },
       { property: 'og:title', content: 'Soundor Prism' },
       {
         property: 'og:image',
